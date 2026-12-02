@@ -27,7 +27,10 @@ Small hobby project, low ceremony. Bug reports and theme ideas are welcome.
 2. **Reload the unpacked extension** (`chrome://extensions` → ⟳) before testing in the real site.
    Content scripts are cached until you do.
 
-3. **Gate motion on the extension's switch.** Anything that moves belongs behind
+3. **Run the picker tests** if you touched `random.js` or the settings in `lib/theme.js`:
+   `node --test tests/` (no install needed).
+
+4. **Gate motion on the extension's switch.** Anything that moves belongs behind
    `html[data-bra-anim="off"]`, the popup's **Animations → Off**. Do not use
    `prefers-reduced-motion`: that query follows the OS, so the same stored setting would look
    different on two machines and a frozen skin would read as a bug.
@@ -49,9 +52,12 @@ Small hobby project, low ceremony. Bug reports and theme ideas are welcome.
    Add the id to `ORDER` too. Keep `accInk` dark — it is the text colour *on* the accent, and every
    accent here is light.
 
-2. `themes/mytheme.css` — palette override on `html[data-bra-theme="mytheme"]:root`, then the
-   primary chrome, poster corners, loader mask, scrollbar. Start from an existing skin; `sakura.css`
-   is the tidiest example with particles, `manga.css` without.
+2. `themes/mytheme.css` — `@import url("fx.css"); @import url("base.css");`, then the palette
+   override on `html[data-bra-theme="mytheme"]:root` and your skin's own decor. The shared structure
+   (site chrome, poster corners, loader mask, scrollbar) lives in `themes/base.css`: add
+   `[data-bra-theme="mytheme"]` to the `:is(...)` list at the top of each of its rules (a find/replace
+   on the list). Start from an existing skin; `sakura.css` is the tidiest example with particles,
+   `manga.css` without.
 
 3. Particles, if you want them — one markup string in the `FX` map in `themes/apply.js`, and layer
    classes in your CSS:

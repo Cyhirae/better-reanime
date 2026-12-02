@@ -62,13 +62,21 @@ html[data-bra-player] .art-video {
   background: #000;
 }
 
+/* .art-bottom covers the whole player (inset: 0) and ArtPlayer sizes its
+ * gradient to a --art-bottom-height strip with repeat-x. The `background`
+ * shorthand resets repeat to `repeat` while the provider's strip size still
+ * wins, so the gradient tiled down the frame as horizontal bands. Pin all
+ * four longhands so only one strip is painted at the bottom. */
 html[data-bra-player] .art-bottom {
-  background: linear-gradient(
+  background-image: linear-gradient(
     to top,
     color-mix(in srgb, var(--pl-bg) 92%, transparent) 0%,
     color-mix(in srgb, var(--pl-bg) 74%, transparent) 42%,
     transparent 100%
-  );
+  ) !important;
+  background-size: 100% var(--art-bottom-height, 100px) !important;
+  background-repeat: no-repeat !important;
+  background-position: center bottom !important;
 }
 
 html[data-bra-player] .art-controls-left,

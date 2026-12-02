@@ -25,25 +25,10 @@
   const TOTALS_TTL = 6 * 60 * 60 * 1000; // 6h
   const RECENT_MAX = 40;
 
-  const DEFAULTS = {
-    tv: true,
-    movie: true,
-    ova: false,
-    ona: false,
-    special: false,
-    excludeAdult: true,
-    avoidRecent: true,
-    minScore: 0,
-    openMode: 'card'
-  };
-
-  const FORMATS = [
-    ['tv', 'TV'],
-    ['movie', 'MOVIE'],
-    ['ova', 'OVA'],
-    ['ona', 'ONA'],
-    ['special', 'SPECIAL']
-  ];
+  /* Picker settings live in lib/theme.js, which the manifest loads first in
+   * this content script — the popup's Random tab reads the same tables. */
+  const DEFAULTS = window.__bra.DEFAULTS;
+  const FORMATS = window.__bra.FORMATS;
 
   const FORMAT_LABEL = {
     TV: 'TV series',
@@ -55,21 +40,14 @@
 
   /* ---------------------------------------------------------------- storage */
 
-  const hasChromeStorage = !!(window.chrome && chrome.storage && chrome.storage.local);
-
   const store = {
     get(key) {
       return new Promise((resolve) => {
-        if (hasChromeStorage) {
-          chrome.storage.local.get([key], (o) => resolve(o ? o[key] : undefined));
-          return;
-        }
-        try { resolve(JSON.parse(localStorage.getItem('ra_' + key))); } catch { resolve(undefined); }
+        chrome.storage.local.get([key], (o) => resolve(o ? o[key] : undefined));
       });
     },
     set(key, value) {
-      if (hasChromeStorage) { try { chrome.storage.local.set({ [key]: value }); } catch {} return; }
-      try { localStorage.setItem('ra_' + key, JSON.stringify(value)); } catch {}
+      chrome.storage.local.set({ [key]: value });
     }
   };
 
@@ -107,19 +85,25 @@
   async function getTotals(formats) {
     let cache = null;
     try { cache = JSON.parse(sessionStorage.getItem(TOTALS_KEY)); } catch {}
-    if (cache && cache.at && Date.now() - cache.at < TOTALS_TTL &&
-        formats.every((f) => typeof cache.totals[f] === 'number')) {
-      return cache.totals;
+    const cached = cache && typeof cache.totals === 'object' ? cache.totals : null;
+    if (cached && cache.at && Date.now() - cache.at < TOTALS_TTL &&
+        formats.every((f) => typeof cached[f] === 'number')) {
+      return cached;
     }
-    const totals = cache && cache.totals ? { ...cache.totals } : {};
+    const totals = cached ? { ...cached } : {};
     await Promise.all(formats.map(async (fmt) => {
       if (typeof totals[fmt] === 'number') return;
       try {
         const d = await getJSON(`${API}/search?q=&format=${fmt}&limit=1`);
         totals[fmt] = d.total || 0;
-      } catch { totals[fmt] = 0; }
+      } catch { /* leave the key unset: a failure must not become a 0 for 6h */ }
     }));
-    try { sessionStorage.setItem(TOTALS_KEY, JSON.stringify({ at: Date.now(), totals })); } catch {}
+    /* Only a complete answer is worth caching. A partial write would either
+     * hide the failed format until the TTL ends, or re-stamp stale numbers
+     * with a fresh `at` on every failed retry. */
+    if (formats.every((f) => typeof totals[f] === 'number')) {
+      try { sessionStorage.setItem(TOTALS_KEY, JSON.stringify({ at: Date.now(), totals })); } catch {}
+    }
     return totals;
   }
 
@@ -128,14 +112,19 @@
   const OFFSET_CAP = { TV: 4700, MOVIE: 3000, OVA: 1900, ONA: 2400, SPECIAL: 1100 };
 
   function weightedFormat(formats, totals) {
-    const weights = formats.map((f) => Math.max(totals[f] || 0, 1));
+    /* A format whose total never arrived has no weight — picking it at 1
+     * against thousands would make it a 1-in-N accident, so leave it out of
+     * this roll instead of pretending it is empty. */
+    const known = formats.filter((f) => typeof totals[f] === 'number' && totals[f] > 0);
+    const pool = known.length ? known : formats;
+    const weights = pool.map((f) => Math.max(totals[f] || 0, 1));
     const sum = weights.reduce((a, b) => a + b, 0);
     let roll = Math.random() * sum;
-    for (let i = 0; i < formats.length; i++) {
+    for (let i = 0; i < pool.length; i++) {
       roll -= weights[i];
-      if (roll <= 0) return formats[i];
+      if (roll <= 0) return pool[i];
     }
-    return formats[formats.length - 1];
+    return pool[pool.length - 1];
   }
 
   const POOL_TTL = 10 * 60 * 1000;
@@ -143,8 +132,11 @@
   async function confirm(pick, settings) {
     let detail = null;
     try { detail = await getJSON(`${API}/anime/${pick.anime_id}`); } catch {}
-    if (detail && detail.can_watch === false) return null;
-    if (settings.excludeAdult && detail && detail.is_adult) return null;
+    /* No detail means no can_watch and no is_adult answer. Fail closed: let
+     * the roll try another title instead of showing something unchecked. */
+    if (!detail) return null;
+    if (detail.can_watch === false) return null;
+    if (settings.excludeAdult && detail.is_adult) return null;
     return { pick, detail };
   }
 
@@ -159,7 +151,9 @@
     const jobs = [];
     for (const fmt of formats) {
       const cap = Math.min(OFFSET_CAP[fmt] || 3000, 3100);
-      for (let off = 0; off < cap; off += 300) jobs.push([fmt, off]);
+      /* Step one page (100), not three: search positions 100-299 used to be
+       * unreachable, so an 8.5-rated show at 150 could never be picked. */
+      for (let off = 0; off < cap; off += 100) jobs.push([fmt, off]);
     }
 
     const found = new Map();
@@ -325,10 +319,16 @@
     <path d="M12 7v5l3 3"></path>
   </svg>`;
 
+  const SETTINGS_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
+    <circle cx="12" cy="12" r="3"></circle>
+  </svg>`;
+
   /* ---------------------------------------------------------- header buttons */
 
   const BTN_ID = 'ra-random-btn';
   const HISTORY_BTN_ID = 'ra-history-btn';
+  const SETTINGS_BTN_ID = 'ra-settings-btn';
 
   function headerHost() {
     const cta = document.querySelector('header button.header-cta');
@@ -364,6 +364,25 @@
     return btn;
   }
 
+  function buildSettingsButton() {
+    const btn = document.createElement('button');
+    btn.id = SETTINGS_BTN_ID;
+    btn.type = 'button';
+    btn.className = 'ra-random-btn ra-history-btn ra-settings-btn';
+    btn.title = 'Better Re:ANIME settings';
+    btn.setAttribute('aria-label', 'Better Re:ANIME settings');
+    btn.innerHTML = SETTINGS_SVG;
+    btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggleSettings(btn); });
+    return btn;
+  }
+
+  function insertAfter(id, el, host) {
+    const anchor = document.getElementById(id);
+    if (anchor && anchor.parentElement) anchor.parentElement.insertBefore(el, anchor.nextSibling);
+    else if (host.before && host.before.parentElement === host.parent) host.parent.insertBefore(el, host.before);
+    else host.parent.appendChild(el);
+  }
+
   function mountButton() {
     const host = headerHost();
     if (!host || !host.parent) return;
@@ -374,41 +393,29 @@
       else host.parent.appendChild(btn);
     }
 
-    if (!document.getElementById(HISTORY_BTN_ID)) {
-      const hist = buildHistoryButton();
-      const anchor = document.getElementById(BTN_ID);
-      if (anchor && anchor.parentElement) anchor.parentElement.insertBefore(hist, anchor.nextSibling);
-      else if (host.before && host.before.parentElement === host.parent) host.parent.insertBefore(hist, host.before);
-      else host.parent.appendChild(hist);
-    }
+    if (!document.getElementById(HISTORY_BTN_ID)) insertAfter(BTN_ID, buildHistoryButton(), host);
+    if (!document.getElementById(SETTINGS_BTN_ID)) insertAfter(HISTORY_BTN_ID, buildSettingsButton(), host);
   }
 
   let observer = null;
   function watchHeader() {
     if (observer) return;
     observer = new MutationObserver(() => {
-      if (!document.getElementById(BTN_ID) || !document.getElementById(HISTORY_BTN_ID)) mountButton();
+      if (!document.getElementById(BTN_ID) || !document.getElementById(HISTORY_BTN_ID) ||
+          !document.getElementById(SETTINGS_BTN_ID)) mountButton();
     });
     observer.observe(document.documentElement, { childList: true, subtree: true });
   }
 
   /* ----------------------------------------------------------------- theme */
 
+  /* lib/theme.js runs first in this content script (manifest.json), so
+   * window.__bra is always defined; a second palette here would only drift. */
   const BRA = window.__bra;
-  const FALLBACK_THEME = {
-    acc: 'oklch(76.8% .233 130.85)',
-    accInk: '#04140a',
-    bg: '#0b0d0b',
-    panel: '#141614',
-    row: '#101410',
-    rowHi: '#161b16',
-    glowA: 'oklch(76.8% .233 130.85 / .10)',
-    glowB: 'oklch(76.8% .233 130.85 / .05)'
-  };
 
   function applyTheme(name) {
     if (!host) return;
-    const t = (BRA && BRA.tokens(name)) || FALLBACK_THEME;
+    const t = BRA.tokens(name);
     const map = {
       '--ra-acc': t.acc,
       '--ra-acc-ink': t.accInk,
@@ -437,6 +444,15 @@
       animation: fade .16s ease-out;
     }
     @keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+    /* Settings: the extension popup in an iframe, dropped under the gear like
+     * a menu. No dim/blur — the theme you pick repaints the page behind it. */
+    .stage.settings { display: block; padding: 0; background: transparent; backdrop-filter: none; animation: none; }
+    .settings-frame {
+      position: fixed; width: 340px; height: 480px; border: 0; display: block;
+      background: var(--ra-bg, #0b0d0b);
+      box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.12);
+      animation: rise .16s ease-out;
+    }
     @keyframes rise { from { opacity: 0; transform: translateY(10px) scale(.99) } to { opacity: 1; transform: none } }
     @keyframes spin { to { transform: rotate(360deg) } }
     @keyframes shimmer { 0% { background-position: -320px 0 } 100% { background-position: 320px 0 } }
@@ -462,7 +478,6 @@
     .poster {
       position: relative; width: 100%; align-self: stretch; min-height: 264px;
       background: var(--ra-panel, #141614); border: 1px solid rgba(255,255,255,.08); overflow: hidden;
-      clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
     }
     .poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .poster.skeleton, .sk {
@@ -650,6 +665,8 @@
   }
 
   function closeOverlay() {
+    rollSeq++; /* a roll still in flight must not re-open the stage */
+    settingsFrame = null;
     if (overlay) { overlay.remove(); overlay = null; }
     if (host) host.style.display = 'none';
     document.documentElement.style.removeProperty('overflow');
@@ -658,6 +675,7 @@
   function openOverlay() {
     ensureHost();
     host.style.display = 'block';
+    settingsFrame = null;
     if (overlay) overlay.remove();
     overlay = document.createElement('div');
     overlay.className = 'stage';
@@ -671,6 +689,58 @@
     root.appendChild(overlay);
     document.documentElement.style.overflow = 'hidden';
     return overlay;
+  }
+
+  /* ---------------------------------------------------------------- settings */
+
+  /* The gear opens popup.html — the same page as the toolbar popup — in an
+   * iframe under the button, so the extension doesn't need to be pinned.
+   * popup.js reports its height and Esc back over postMessage. */
+  let settingsFrame = null;
+  let settingsWired = false;
+
+  function placeSettings(btn) {
+    if (!settingsFrame) return;
+    const r = btn && btn.isConnected ? btn.getBoundingClientRect() : null;
+    const top = r ? r.bottom + 8 : 64;
+    const w = Math.min(340, innerWidth - 16);
+    const left = r ? Math.min(Math.max(8, r.right - w), innerWidth - w - 8) : innerWidth - w - 8;
+    settingsFrame.style.top = `${top}px`;
+    settingsFrame.style.left = `${left}px`;
+    settingsFrame.style.width = `${w}px`;
+    settingsFrame.style.maxHeight = `${innerHeight - top - 12}px`;
+  }
+
+  function toggleSettings(btn) {
+    if (settingsFrame) { closeOverlay(); return; }
+    wireSettings();
+    closeOverlay();
+    openOverlay();
+    /* A menu, not a modal: keep the page scrollbar so nothing shifts under it. */
+    document.documentElement.style.removeProperty('overflow');
+    overlay.classList.add('settings');
+    settingsFrame = document.createElement('iframe');
+    settingsFrame.className = 'settings-frame';
+    settingsFrame.title = 'Better Re:ANIME settings';
+    settingsFrame.src = chrome.runtime.getURL('popup.html');
+    overlay.appendChild(settingsFrame);
+    placeSettings(btn);
+    settingsFrame.addEventListener('load', () => { try { settingsFrame.focus(); } catch {} });
+  }
+
+  function wireSettings() {
+    if (settingsWired) return;
+    settingsWired = true;
+    const extOrigin = new URL(chrome.runtime.getURL('')).origin;
+    window.addEventListener('message', (e) => {
+      if (!settingsFrame || e.source !== settingsFrame.contentWindow || e.origin !== extOrigin) return;
+      const d = e.data || {};
+      if (d.type === 'bra-popup-size' && d.height > 0) settingsFrame.style.height = `${Math.ceil(d.height)}px`;
+      else if (d.type === 'bra-popup-close') closeOverlay();
+    });
+    window.addEventListener('resize', () => {
+      if (settingsFrame && settingsFrame.isConnected) placeSettings(document.getElementById(SETTINGS_BTN_ID));
+    });
   }
 
   function renderLoading() {
@@ -690,12 +760,11 @@
       </div>`;
   }
 
-  function renderCard(view, error) {
-    if (!overlay) return;
+  function cardHTML(view, error) {
     const meta = [];
     if (view) {
-      if (view.year) meta.push(`<span class="pill">${view.year}</span>`);
-      if (view.status) meta.push(`<span class="pill">${view.status}</span>`);
+      if (view.year) meta.push(`<span class="pill">${escapeHTML(view.year)}</span>`);
+      if (view.status) meta.push(`<span class="pill">${escapeHTML(view.status)}</span>`);
       if (view.score) meta.push(`<span class="pill score">★ ${view.score.toFixed(1)}</span>`);
       if (view.episodes) meta.push(`<span class="pill">${view.episodes} ep</span>`);
       if (view.subbed) meta.push(`<span class="pill">SUB ${view.subbed}</span>`);
@@ -704,12 +773,12 @@
     const genres = view && view.genres.length
       ? view.genres.map((g) => `<span class="pill">${escapeHTML(g)}</span>`).join('') : '';
 
-    overlay.innerHTML = `
+    return `
       <div class="card" role="dialog" aria-modal="true" aria-label="Random anime">
         <button class="close" type="button" aria-label="Close">✕</button>
-        <div class="poster">${view && view.cover ? `<img alt="" src="${view.cover}">` : ''}</div>
+        <div class="poster">${view && view.cover ? `<img alt="" src="${escapeHTML(view.cover)}">` : ''}</div>
         <div class="body">
-          <div class="kicker">Random pick <span class="badge">${view ? view.format : '—'}</span></div>
+          <div class="kicker">Random pick <span class="badge">${escapeHTML(view ? view.format : '—')}</span></div>
           <h2>${view ? escapeHTML(view.title) : 'No luck'}</h2>
           <div class="meta">${meta.join('')}${genres}</div>
           <p class="desc">${error ? `<span class="err">${escapeHTML(error)}</span>` : escapeHTML(view ? view.desc : '')}</p>
@@ -721,6 +790,11 @@
           </div>
         </div>
       </div>`;
+  }
+
+  function renderCard(view, error) {
+    if (!overlay) return;
+    overlay.innerHTML = cardHTML(view, error);
 
     overlay.querySelector('.close').addEventListener('click', closeOverlay);
     const posterImg = overlay.querySelector('.poster img');
@@ -834,10 +908,12 @@
   /* ------------------------------------------------------------------ flow */
 
   let busy = false;
+  let rollSeq = 0;
 
   async function triggerRoll(originEl) {
     if (busy) return;
     busy = true;
+    const seq = ++rollSeq;
     const btn = document.getElementById(BTN_ID);
     if (btn) btn.dataset.busy = '1';
     if (originEl && originEl.setAttribute) originEl.setAttribute('disabled', 'disabled');
@@ -856,11 +932,14 @@
       openOverlay();
       renderLoading();
       const { pick, detail } = await roll(settings);
+      /* Esc or a backdrop click while it was rolling bumped rollSeq: drop the
+       * result instead of popping the card back open on the user. */
+      if (seq !== rollSeq) return;
       const view = candidateView(pick, detail);
       await remember(view);
-      if (!overlay) openOverlay();
       renderCard(view, null);
     } catch (err) {
+      if (seq !== rollSeq) return;
       if (!overlay) openOverlay();
       renderCard(null, (err && err.message) || 'Something went wrong.');
     } finally {
@@ -878,10 +957,8 @@
     mountButton();
     watchHeader();
 
-    if (BRA) {
-      BRA.get().then((name) => { currentTheme = name; applyTheme(name); });
-      BRA.watch((name) => { currentTheme = name; applyTheme(name); });
-    }
+    BRA.get().then((name) => { currentTheme = name; applyTheme(name); });
+    BRA.watch((name) => { currentTheme = name; applyTheme(name); });
 
     document.addEventListener('keydown', (e) => {
       if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'r' || e.key === 'R')) {
@@ -895,10 +972,19 @@
       }
     });
 
-    let last = location.href;
-    setInterval(() => {
-      if (location.href !== last) { last = location.href; mountButton(); }
-    }, 700);
+    /* No URL timer: watchHeader's MutationObserver already remounts on every
+     * header re-render, and an SPA navigation that keeps the buttons needs no
+     * remount at all. */
+  }
+
+  /* Test hook: tests/random.test.js parks a sentinel on window before loading
+   * this file, so a real page pays one property read and gets nothing. */
+  if (window.__raRandomTest) {
+    window.__raRandomTest = {
+      TOTALS_KEY,
+      roll, confirm, getTotals, weightedFormat, harvestPool, cardHTML, escapeHTML,
+      triggerRoll, closeOverlay
+    };
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

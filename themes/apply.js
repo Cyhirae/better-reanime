@@ -37,6 +37,7 @@
 
   const LINK_ID = 'bra-theme-css';
   const FX_ID = 'bra-theme-fx';
+  const FX_CSS_ID = 'bra-fx-css';
   const CACHE_KEY = 'bra_theme_cache';
   const ANIM_CACHE_KEY = 'bra_anim_cache';
   const ANIM_ATTR = 'data-bra-anim';
@@ -227,15 +228,19 @@
     return p;
   }
 
-  /* The particle engine is pulled in by `@import url("fx.css")` at the top of
-   * each theme file. That is one request and keeps the theme files readable,
-   * but if a future CSP ever blocks @import from an extension stylesheet the
-   * layers would render as unstyled blocks — so the same file is also injected
-   * as a plain <link>. Identical rules, so the duplication is invisible. */
-  function ensureFxBase() {
-    const id = 'bra-fx-css';
+  /* One <link> per stylesheet, inserted once. The particle engine (fx.css) and
+   * the logo hover layer (logo.css) are each pulled in by an `@import` at the
+   * top of the theme files — one request that keeps those files readable — but
+   * if a future CSP ever blocks @import from an extension stylesheet the layers
+   * would render as unstyled blocks, so the same files are also injected here.
+   * Identical rules, so the duplication is invisible. The wordmark itself is
+   * recoloured in JS, so logo.css is only the hover layer.
+   *
+   * Looked up by id: kept when it already points at `path`, replaced otherwise.
+   * `document.head` does not exist yet at document_start — hence the fallback. */
+  function ensureCss(id, path) {
     let href = '';
-    try { href = chrome.runtime.getURL('themes/fx.css'); } catch { return; }
+    try { href = chrome.runtime.getURL(path); } catch { return; }
     const existing = document.getElementById(id);
     if (existing && existing.getAttribute('href') === href) return;
     if (existing) existing.remove();
@@ -249,20 +254,6 @@
 
   /* ---------------------------------------------------------------- helpers */
 
-  function ensureLink(id) {
-    let href = '';
-    try { href = chrome.runtime.getURL(`themes/${id}.css`); } catch { return; }
-    const existing = document.getElementById(LINK_ID);
-    if (existing && existing.getAttribute('href') === href) return;
-    if (existing) existing.remove();
-    const link = document.createElement('link');
-    link.id = LINK_ID;
-    link.rel = 'stylesheet';
-    link.type = 'text/css';
-    link.href = href;
-    (document.head || document.documentElement).appendChild(link);
-  }
-
   function ensureFx(markup) {
     if (!markup) return;
     const existing = document.getElementById(FX_ID);
@@ -274,23 +265,6 @@
     if (!node) return;
     node.dataset.braTheme = theme;
     document.documentElement.appendChild(node);
-  }
-
-  /* Only the hover layer's stylesheet is needed now; the artwork itself is
-   * recoloured in JS, so there is no filter in the document to keep alive. */
-  function ensureLogoCss() {
-    if (!LOGO_TINT.has(theme)) return;
-    let href = '';
-    try { href = chrome.runtime.getURL('themes/logo.css'); } catch { return; }
-    const existing = document.getElementById(LOGO_CSS_ID);
-    if (existing && existing.getAttribute('href') === href) return;
-    if (existing) existing.remove();
-    const link = document.createElement('link');
-    link.id = LOGO_CSS_ID;
-    link.rel = 'stylesheet';
-    link.type = 'text/css';
-    link.href = href;
-    (document.head || document.documentElement).appendChild(link);
   }
 
   /* Leaving a tinting theme for one that brings its own artwork (or for the
@@ -334,7 +308,7 @@
   function dropOurStuff() {
     const link = document.getElementById(LINK_ID);
     if (link) link.remove();
-    const fxBase = document.getElementById('bra-fx-css');
+    const fxBase = document.getElementById(FX_CSS_ID);
     if (fxBase) fxBase.remove();
     restoreLogo();
     dropLogoTint();
@@ -497,7 +471,7 @@
       if (!root.classList.contains('xmas')) root.classList.add('xmas');
       if (root.getAttribute('data-xmas-style') !== 'frost') root.setAttribute('data-xmas-style', 'frost');
       if (root.hasAttribute('data-bra-theme')) root.removeAttribute('data-bra-theme');
-      ensureLink('xmas');
+      ensureCss(LINK_ID, 'themes/xmas.css');
       ensureFx(FX.xmas);
       return;
     }
@@ -506,12 +480,12 @@
     if (root.hasAttribute('data-xmas-style')) root.removeAttribute('data-xmas-style');
     if (root.getAttribute('data-bra-theme') !== theme) root.setAttribute('data-bra-theme', theme);
     if (LOGO_TINT.has(theme)) {
-      ensureLogoCss();
+      ensureCss(LOGO_CSS_ID, 'themes/logo.css');
     } else {
       dropLogoTint();
     }
-    ensureFxBase();
-    ensureLink(theme);
+    ensureCss(FX_CSS_ID, 'themes/fx.css');
+    ensureCss(LINK_ID, `themes/${theme}.css`);
     ensureFx(FX[theme]);
     syncLogo(theme);
   }
@@ -538,6 +512,14 @@
       dropOurStuff();
       root.removeAttribute('data-bra-theme');
       root.removeAttribute('data-xmas-style');
+      // Our xmas classes go — but only when the site is not wearing its own
+      // winter skin. The extension never adds anything beyond `xmas` itself,
+      // so with the site's switch on all four classes are the site's own and
+      // stripping them would leave its snow half-built (without xf-caps the
+      // stylesheet's fallback caps double up over the ones the site placed).
+      // With the switch off the stale class is the bug: it half-applied until
+      // the SPA rewrote <html class> on the next navigation.
+      if (!siteWantsXmas()) stripXmasClasses();
       restoreSiteTheme();
       return;
     }

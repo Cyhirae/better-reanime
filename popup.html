@@ -29,6 +29,8 @@
 
   * { box-sizing: border-box; }
   html, body { margin: 0; }
+  /* In the header gear's iframe (random.js), fill the frame instead of 340px. */
+  html.framed body { width: auto; }
   body {
     position: relative;
     width: 340px;
@@ -351,7 +353,7 @@
         </svg>
       </span>
       <h1>Better Re:ANIME</h1>
-      <span class="ver">v1.2.0</span>
+      <span class="ver">v1.3.0</span>
     </div>
 
     <nav class="tabs" role="tablist">

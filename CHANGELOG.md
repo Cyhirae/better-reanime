@@ -6,6 +6,45 @@ All notable changes to this project. Format follows
 
 ## [Unreleased]
 
+## [1.3.0] — 2026-12-02
+
+### Added
+
+- **Settings button in the site header.** A gear next to the history button opens the extension's
+  popup (picker settings and themes) in a panel under the button, so the extension works without
+  being pinned. Theme changes repaint the page behind the panel live. Click outside it or press Esc
+  to close.
+
+## [1.2.1] — 2026-12-02
+
+### Fixed
+
+- **"Exclude adult" no longer lets a title through when the API is slow.** If the detail check for
+  a pick fails, that pick is now rejected and the roll tries another title.
+- **One failed request no longer turns off a format for 6 hours.** A failed count request used to
+  be cached as 0, so movies dropped to roughly 1 roll in 4,700. Failures are no longer cached, and
+  the totals are cached only once every format has answered.
+- **8.0+ mode now draws from the whole catalogue.** The high-rating pool used to skip search
+  positions 100–299 of every 300.
+- **"Site default" after Christmas removes the `xmas` class** when the site's own Christmas switch
+  is off, so its bundled `.xmas` rules no longer half-apply until the next navigation.
+- **Closing the card while it says "Rolling the dice…" now stays closed.** The result is dropped
+  and isn't added to history.
+- The random card escapes the cover URL, year, status and format from the API.
+- The player bridge in flixcloud frames that never get a `<video>` stops polling after about a
+  minute.
+- The player's bottom gradient no longer tiles into bands on unofficial skins.
+
+### Changed
+
+- The structure shared by the seven unofficial skins moved into `themes/base.css`, which each skin
+  imports. This cuts about 10,300 lines, and computed styles in the harness are identical before
+  and after.
+- The picker's `DEFAULTS` and `FORMATS` now live once in `lib/theme.js`. The unused
+  `localStorage` fallbacks, the fallback palette, the URL-polling timer and `ANIM_MODES` are gone,
+  and the three stylesheet injectors in `apply.js` are now one `ensureCss()`.
+- Added `tests/random.test.js` (`node --test tests/`) for the pick logic.
+
 ## [1.2.0] — 2026-12-02
 
 ### Added

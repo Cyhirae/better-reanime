@@ -7,57 +7,25 @@
  * ships, and the ones this extension wrote.
  */
 
-const DEFAULTS = {
-  tv: true,
-  movie: true,
-  ova: false,
-  ona: false,
-  special: false,
-  excludeAdult: true,
-  avoidRecent: true,
-  minScore: 0,
-  openMode: 'card'
-};
-
-const FORMATS = [
-  ['tv', 'TV'],
-  ['movie', 'Movies'],
-  ['ova', 'OVA'],
-  ['ona', 'ONA'],
-  ['special', 'Specials']
-];
+const BRA = window.__bra;
+const { DEFAULTS, FORMATS } = BRA;
 
 const SCORES = [
   [0, 'Any'], [50, '5.0+'], [55, '5.5+'], [60, '6.0+'], [65, '6.5+'],
   [70, '7.0+'], [75, '7.5+'], [80, '8.0+'], [85, '8.5+'], [90, '9.0+']
 ];
 
-const BRA = window.__bra;
-
-const hasChrome = !!(window.chrome && chrome.storage && chrome.storage.local);
-
 const store = {
   get(key) {
     return new Promise((resolve) => {
-      if (hasChrome) { chrome.storage.local.get([key], (o) => resolve(o ? o[key] : undefined)); return; }
-      try { resolve(JSON.parse(localStorage.getItem('ra_' + key))); } catch { resolve(undefined); }
+      chrome.storage.local.get([key], (o) => resolve(o ? o[key] : undefined));
     });
   },
   set(obj) {
-    return new Promise((resolve) => {
-      if (hasChrome) { chrome.storage.local.set(obj, resolve); return; }
-      Object.entries(obj).forEach(([k, v]) => {
-        try { localStorage.setItem('ra_' + k, JSON.stringify(v)); } catch {}
-      });
-      resolve();
-    });
+    return new Promise((resolve) => { chrome.storage.local.set(obj, resolve); });
   },
   remove(key) {
-    return new Promise((resolve) => {
-      if (hasChrome) { chrome.storage.local.remove(key, resolve); return; }
-      try { localStorage.removeItem('ra_' + key); } catch {}
-      resolve();
-    });
+    return new Promise((resolve) => { chrome.storage.local.remove(key, resolve); });
   }
 };
 
@@ -92,7 +60,7 @@ function makeChip(label, value, onclick) {
 function buildFormatChips() {
   const box = document.getElementById('formats');
   box.innerHTML = '';
-  for (const [key, label] of FORMATS) {
+  for (const [key, , label] of FORMATS) {
     const btn = makeChip(label, key, () => {
       const next = !state[key];
       if (!next) {
@@ -332,3 +300,21 @@ function wire() {
   if (BRA) BRA.watch((next) => paintTheme(next));
   if (BRA) BRA.watchAnim((next) => { anim = next; paintAnim(); });
 })().catch(() => {});
+
+/* ------------------------------------------------------------------ framed */
+
+/* random.js can also open this page in an iframe under the header gear, so the
+ * extension works without being pinned. There the frame has no natural size:
+ * report the content height to the host page, and hand Esc back so it closes
+ * the panel like the toolbar popup would. Height is all that crosses over. */
+if (window.top !== window) {
+  document.documentElement.classList.add('framed');
+  const report = () => {
+    window.parent.postMessage({ type: 'bra-popup-size', height: document.body.scrollHeight }, '*');
+  };
+  new ResizeObserver(report).observe(document.body);
+  report();
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') window.parent.postMessage({ type: 'bra-popup-close' }, '*');
+  });
+}

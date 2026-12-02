@@ -44,9 +44,11 @@
     root.setAttribute('data-bra-anim', BRA.normalizeAnim(value));
   }
 
-  apply(BRA.normalize((() => {
-    try { return localStorage.getItem('bra_theme_cache'); } catch { return 'default'; }
-  })()));
+  /* Start from 'default' instead of the localStorage cache: bra_theme_cache is
+   * written on reanime.cz and this script only ever runs on flixcloud, so the
+   * key was never there (different origin) and the read was dead weight.
+   * chrome.storage answers on the next tick. */
+  apply('default');
   BRA.get().then(apply);
   BRA.watch(apply);
 
@@ -56,10 +58,20 @@
 
   /* Tell the host page when the picture is paused. The page-level theme FX sits
    * above the iframe, so the rounded skins can dim their decorative layers at
-   * the same moment instead of leaving bright bands over a still frame. */
-  function watchPause() {
+   * the same moment instead of leaving bright bands over a still frame.
+   *
+   * This content script runs in every flixcloud frame, and plenty of those
+   * never get a <video> (ad slots, preload/beacon frames), so the wait is
+   * capped instead of polling the DOM every 300 ms for the life of the frame. */
+  const VIDEO_POLL_MS = 300;
+  const VIDEO_POLL_TRIES = 200; // ~1 minute
+
+  function watchPause(tries = 0) {
     const video = document.querySelector('video');
-    if (!video) { setTimeout(watchPause, 300); return; }
+    if (!video) {
+      if (tries < VIDEO_POLL_TRIES) setTimeout(() => watchPause(tries + 1), VIDEO_POLL_MS);
+      return;
+    }
     const send = () => {
       try {
         if (window.parent && window.parent !== window) {

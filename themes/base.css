@@ -1,0 +1,1793 @@
+/* ============================================================================
+   Better Re:ANIME — shared skin structure
+   Everything the seven unofficial skins have in common: the site's chrome
+   (header, nav, cards, HUD panels, dialogs, the video page shell), the poster
+   corners, the loader mask and the scrollbar. Every colour here comes from a
+   custom property the skin itself defines, so one set of rules paints seven
+   palettes.
+
+   Imported at the top of each of those skins, so these rules come BEFORE the
+   skin's own palette and decor. That order is load-bearing: a rule left in a
+   skin because it disagrees with the others is later than this file and so
+   still wins, exactly as it did before the split.
+
+   The scope is an explicit list of the seven skins, not `html[data-bra-theme]`:
+   halloween is one of the site's own themes and sets that attribute too, so a
+   bare attribute match would pour this structure over it. `:is()` takes the
+   specificity of its most specific argument — one attribute selector — so
+   `html:is([data-bra-theme="sakura"], …):root .x` is exactly as specific as the
+   `html[data-bra-theme="sakura"]:root .x` it replaces. Do not swap it for
+   `:where()`, which would zero that specificity. Keep the list in step with the
+   `unofficial` group in lib/theme.js.
+   ========================================================================== */
+
+/* ------------------------------------------------------------------- spinner */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root svg.lucide-loader-circle > * {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ scrollbar */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"])::-webkit-scrollbar { width: 10px; }
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"])::-webkit-scrollbar-track { background: #0d0d0f; }
+
+/* keep the score/dub badges and the hover plate above the poster's own corner
+   or halftone art */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root a.group > div[class*="aspect-"] > div[class*="overflow-hidden"] > span[data-slot="badge"],
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root a.group > div[class*="aspect-"] > div[class*="overflow-hidden"] > div[class*="bottom-1.5"] span[data-slot="badge"] {
+  z-index: 23;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root a.group > div[class*="aspect-"] > div[class*="overflow-hidden"] > div[class*="bg-black/60"] {
+  z-index: 22;
+}
+
+/* The open panel sits above the fixed particle layer (z 45), and the front
+   card stops taking clicks so its + cannot shadow the panel's close button. */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root a.group:has(> div[class*="aspect-"] > div[class*="rotate-y-180"]) {
+  position: relative;
+  z-index: 46;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root a.group > div[class*="aspect-"] > div[class*="rotate-y-180"] > div[class*="h-full"][class*="flex-col"] > div:first-child > button {
+  position: relative;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root a.group > div[class*="aspect-"] > div[class*="rotate-y-180"] > div[class*="h-full"][class*="flex-col"] > div:first-child > button:before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: inherit;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root a.group > div[class*="aspect-"] > div[class*="rotate-y-180"] > div[class*="h-full"][class*="flex-col"] > div:nth-child(2) > button > svg {
+  color: inherit;
+}
+
+/* The home page's Top Trending rail: a HUD panel with Day/Week/Month tabs and
+   ten 100px ranked rows. The skin repaints the shell, tabs and rows; the site
+   keeps the layout, the hover lift and each row's cover image. */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.top-head) .top-tab + .top-tab {
+  margin-left: 3px;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.top-head) button[style*="--hover-color"]:hover > div[class*="w-1.5"] {
+  opacity: 1;
+}
+
+/* the md breakpoint gives the rail a four-column sidebar: let the tabs fall
+   under the heading instead of squeezing “MONTH” off the panel */
+
+@media (max-width: 1279px) {
+  html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.top-head) .top-head {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    row-gap: 6px;
+  }
+
+  html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.top-head) .top-head h2 {
+    flex: 1 0 100%;
+  }
+
+  html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.top-head) .top-head > div {
+    margin-left: auto;
+  }
+}
+
+/* ------------------------------------------------------ schedule + top posts */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head),
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.posts-head) {
+  position: relative;
+  z-index: 46;
+  background: var(--side-panel-bg);
+  border-color: var(--side-panel-border);
+  border-radius: var(--side-panel-radius);
+  box-shadow: var(--side-panel-shadow);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) .hud-corner,
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.posts-head) .hud-corner {
+  border-color: var(--side-corner);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) .hud-corner-br,
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.posts-head) .hud-corner-br {
+  border-color: var(--side-corner-br);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) .hud-vents,
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.posts-head) .hud-vents {
+  background: var(--side-vents);
+}
+
+/* schedule */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) .sched-head {
+  border-bottom-color: var(--side-head-border);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) .sched-head:after,
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.posts-head) .posts-head:after {
+  background-image: linear-gradient(90deg, var(--side-accent) 0 34px, transparent 34px 41px, var(--side-accent-soft) 41px 55px, transparent 55px 62px, var(--side-accent-faint) 62px 72px, transparent 72px);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) .sched-head > button[aria-label] {
+  background: var(--side-arrow-bg);
+  border: 1px solid var(--side-arrow-border);
+  border-radius: var(--side-arrow-radius);
+  color: var(--side-sched-muted);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) .sched-head > button[aria-label]:hover {
+  color: var(--side-sched-title);
+  border-color: var(--side-accent);
+  background: var(--side-sched-hover-bg);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) .sched-head > div > button > span:first-child {
+  color: var(--side-sched-muted);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) .sched-head > div > button > span.text-primary {
+  color: var(--side-accent);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) .sched-head .h-badge.day-tile:not(.bg-primary) {
+  background: var(--side-sched-badge-bg);
+  border: 1px solid var(--side-sched-border);
+  border-radius: var(--side-sched-badge-radius);
+  color: var(--side-sched-muted);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) .sched-head .h-badge.day-tile.bg-primary {
+  background: var(--side-accent);
+  border: 1px solid var(--side-accent);
+  border-radius: var(--side-sched-badge-radius);
+  color: var(--side-ink);
+  box-shadow: var(--side-accent-glow);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) .sched-row {
+  border-radius: var(--side-sched-row-radius);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) .sched-row:hover {
+  background: var(--side-sched-hover-bg);
+  box-shadow: inset 2px 0 0 var(--side-hover-accent);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) .sched-row > div:first-child > span:first-child {
+  color: var(--side-sched-muted);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) .sched-row:hover > div:first-child > span:first-child {
+  color: var(--side-hover-accent);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) .sched-row [data-anime-title] {
+  color: var(--side-sched-title);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) .sched-row:hover [data-anime-title] {
+  color: var(--side-sched-title-hover);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) .sched-row span.rounded-md {
+  background: var(--side-sched-badge-bg);
+  border: 1px solid var(--side-sched-border);
+  border-radius: var(--side-sched-badge-radius);
+  color: var(--side-sched-badge-color);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) .sched-row > div:last-child .font-mono {
+  color: var(--side-sched-muted);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) .sched-row:hover > div:last-child .font-mono {
+  color: var(--side-hover-accent);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) .sched-row > div:last-child svg {
+  color: var(--side-hover-accent);
+  fill: currentColor;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) .sched-row div[class*="w-[1px]"] {
+  background: var(--side-sched-line);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) .sched-row div[class*="h-[1px]"][class*="w-[12px]"] {
+  background: var(--side-sched-tick);
+  box-shadow: 0 0 8px var(--side-sched-tick);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) div[class*="z-20"][class*="h-0"] > div.rotate-45 {
+  background: var(--side-accent);
+  box-shadow: 0 0 12px var(--side-accent);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) div[class*="z-20"][class*="h-0"] > div[class*="bg-gradient-to-r"] {
+  background-image: linear-gradient(to right, var(--side-accent), transparent);
+}
+
+/* top posts */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.posts-head) .posts-head {
+  border-bottom-color: var(--side-head-border);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.posts-head) .posts-head h2 {
+  color: var(--side-sched-title);
+  font-size: 17px;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.posts-head) .posts-head .view-more {
+  color: var(--side-accent);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.posts-head) .posts-head .view-more:hover {
+  color: var(--side-hover-accent);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.posts-head) .post-item {
+  background: var(--side-post-bg);
+  border-color: var(--side-post-border);
+  border-radius: var(--side-post-radius);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.posts-head) .post-item:hover {
+  border-color: var(--side-hover-accent);
+  box-shadow: var(--side-post-hover-shadow);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.posts-head) .post-tag {
+  background: var(--side-tag-bg);
+  border-radius: var(--side-tag-radius);
+  color: var(--side-tag-ink);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.posts-head) .post-stats,
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.posts-head) .post-stat {
+  color: var(--side-post-muted);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.posts-head) .post-stat svg {
+  color: var(--side-post-muted);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.posts-head) .post-item:hover .post-stat svg {
+  color: var(--side-hover-accent);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.posts-head) .post-title {
+  color: var(--side-post-title);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.posts-head) .post-item:hover .post-title {
+  color: var(--side-hover-accent);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.posts-head) .post-excerpt {
+  color: var(--side-post-muted);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.posts-head) .post-host {
+  background: var(--side-post-host-bg);
+  border-top-color: var(--side-post-border);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.posts-head) .post-host .size-6 > img:first-child {
+  border-color: var(--side-avatar-ring);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.posts-head) .post-host-sub {
+  color: var(--side-host-muted);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.posts-head) .post-open {
+  color: var(--side-host-muted);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.posts-head) .post-item:hover .post-open {
+  color: var(--side-host-open);
+}
+
+@media (max-width: 1279px) {
+  html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) .sched-head > div {
+    gap: 2px !important;
+  }
+
+  html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) .sched-head .h-badge.day-tile {
+    width: 46px;
+  }
+}
+
+@media (max-width: 900px) {
+  html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) .sched-head .h-badge.day-tile {
+    width: 42px;
+    font-size: 12px;
+  }
+
+  html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.sched-head) .sched-head > button[aria-label] {
+    width: 26px;
+    min-width: 26px;
+  }
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.top-head) button[style*="--hover-color"] > div[class*="z-10"] > div[class*="h-10"][class*="w-10"] {
+  transition: scale .22s ease, box-shadow .22s ease, rotate .22s ease, opacity .5s ease, translate .5s cubic-bezier(.16, 1, .3, 1);
+}
+
+/* the rail reserves a 40px slot for the play control, so keep the plate at
+   that size instead of the card's 48px; the design is unchanged */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.top-head) button[style*="--hover-color"] > div[class*="z-10"] > div[class*="h-10"][class*="w-10"] {
+  width: 40px;
+  height: 40px;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="hud-panel"]:has(.top-head) button[style*="--hover-color"] > div[class*="z-10"] > div[class*="h-10"][class*="w-10"] > svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* ------------------------------------------------------ search bar + window */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] {
+  background: var(--srch-backdrop);
+  backdrop-filter: blur(7px);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] .search-panel {
+  background: var(--srch-bg);
+  border-color: var(--srch-border);
+  border-radius: var(--srch-radius);
+  box-shadow: var(--srch-shadow);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] .search-hatch {
+  background-image: var(--srch-hatch);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] .search-arc {
+  background-image: var(--srch-arc);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] .search-input-dots {
+  background-image: var(--srch-dots);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] .search-ruler {
+  background-image: var(--srch-ruler);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] .search-key {
+  background: var(--srch-chip-bg);
+  border-color: var(--srch-chip-border);
+  border-radius: var(--srch-chip-radius);
+  color: var(--srch-chip-text);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] p.my-1 {
+  color: var(--srch-muted);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] [aria-label="Close search"] {
+  color: var(--srch-muted);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] [aria-label="Close search"]:hover {
+  color: var(--srch-accent);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] .search-tabs {
+  border-bottom-color: var(--srch-border-soft);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] .search-tabs > button {
+  color: var(--srch-muted);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] .search-tabs > button.text-primary {
+  color: var(--srch-accent);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] .search-tabs > button:hover {
+  color: var(--srch-text);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] .tab-indicator {
+  background-image: var(--srch-indicator);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] input {
+  background: var(--srch-row-hover);
+  box-shadow: inset 0 -1px 0 var(--srch-border-soft);
+  color: var(--srch-text);
+  caret-color: var(--srch-accent);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] input::placeholder {
+  color: var(--srch-placeholder);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] .search-label {
+  color: var(--srch-accent);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] .search-row {
+  border-bottom-color: var(--srch-border-soft);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] .search-row:hover {
+  background: var(--srch-row-hover);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] .search-row[aria-selected="true"] {
+  background: var(--srch-row-selected);
+  box-shadow: inset 2px 0 0 var(--srch-accent);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] .search-rank {
+  color: var(--srch-accent);
+  text-shadow: 0 0 10px var(--srch-accent-soft);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] .search-row img[class*="h-16"],
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] .search-row img[class*="h-14"] {
+  border-radius: var(--srch-img-radius);
+  box-shadow: 0 0 0 1px var(--srch-border-soft);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] .search-row h3 {
+  color: var(--srch-text);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] .search-row:hover h3 {
+  color: var(--srch-accent);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] .search-row p {
+  color: var(--srch-muted);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] .search-row > div:last-child {
+  color: var(--srch-muted);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] .search-row:hover > div:last-child,
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [role="dialog"][data-dialog-open] .search-row[aria-selected="true"] > div:last-child {
+  color: var(--srch-accent);
+}
+
+/* header trigger: the desktop search button and the mobile magnifier */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header button[class*="min-w-[260px]"] {
+  background: var(--srch-bg);
+  border-color: var(--srch-border);
+  border-radius: var(--srch-radius);
+  box-shadow: 0 0 0 1px var(--srch-border-soft), 0 8px 18px rgb(0 0 0 / .22);
+  color: var(--srch-muted);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header button[class*="min-w-[260px]"]:hover {
+  background: var(--srch-bg);
+  border-color: var(--srch-accent);
+  color: var(--srch-text);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header button[class*="min-w-[260px]"] svg {
+  color: var(--srch-accent);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header button[class*="min-w-[260px]"] span {
+  color: var(--srch-text);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header button[class*="min-w-[260px]"] kbd {
+  background: var(--srch-chip-bg);
+  border-color: var(--srch-chip-border);
+  border-radius: var(--srch-chip-radius);
+  color: var(--srch-chip-text);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header button[aria-label="Search"] {
+  color: var(--srch-muted);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header button[aria-label="Search"]:hover {
+  color: var(--srch-accent);
+}
+
+/* ------------------------------------------------------ navigation rail + carousel arrows */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root aside.sb {
+  background: var(--nav-bg);
+  border-right: 1px solid var(--nav-border);
+  box-shadow: var(--nav-shadow);
+  backdrop-filter: blur(12px);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root aside.sb .sb-bg {
+  background: var(--nav-bg);
+  border-right-color: var(--nav-border);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root aside.sb .sb-item {
+  border-radius: var(--nav-item-radius);
+  color: var(--nav-muted);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root aside.sb .sb-item svg {
+  color: currentColor;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root aside.sb .sb-item:hover {
+  background: var(--nav-hover-bg);
+  color: var(--nav-text);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root aside.sb .sb-item.is-active {
+  color: var(--nav-accent);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root aside.sb .sb-item.is-active svg {
+  color: var(--nav-accent);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root aside.sb .sb-marker:before {
+  background: var(--nav-accent);
+  box-shadow: 0 0 10px var(--nav-accent-soft);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root aside.sb .sb-marker {
+  background: var(--nav-active-bg);
+  border-radius: var(--nav-item-radius);
+  box-shadow: inset 0 0 0 1px var(--nav-active-border), 0 0 14px var(--nav-accent-soft);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root aside.sb .sb-label {
+  color: var(--nav-muted);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root aside.sb .sb-item:hover .sb-label {
+  color: var(--nav-text);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root aside.sb .sb-item.is-active .sb-label {
+  color: var(--nav-accent);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root aside.sb .sb-more-toggle {
+  color: var(--nav-muted);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root aside.sb .sb-more-toggle:hover {
+  background: var(--nav-hover-bg);
+  color: var(--nav-accent);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root aside.sb .sb-more {
+  background: var(--nav-bg);
+  border-color: var(--nav-border);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root aside.sb .sb-item[data-tip]:after {
+  background: var(--nav-tip-bg);
+  border: 1px solid var(--nav-tip-border);
+  border-radius: var(--nav-item-radius);
+  color: var(--nav-tip-text);
+  box-shadow: 0 10px 24px rgb(0 0 0 / .45);
+}
+
+/* hero slider arrows (top-right) and the row carousel arrows */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [aria-label="Previous slide"], html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [aria-label="Next slide"],
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root button[class*="size-7"][aria-label^="Previous "], html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root button[class*="size-7"][aria-label^="Next "] {
+  background: var(--nav-arrow-bg);
+  border-color: var(--nav-arrow-border);
+  color: var(--nav-arrow-text) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [aria-label="Previous slide"], html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [aria-label="Next slide"] {
+  border-radius: var(--nav-arrow-radius);
+  box-shadow: var(--nav-arrow-shadow);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root button[class*="size-7"][aria-label^="Previous "], html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root button[class*="size-7"][aria-label^="Next "] {
+  border-radius: var(--nav-round-radius);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [aria-label="Previous slide"], html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [aria-label="Next slide"]:hover,
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root button[class*="size-7"][aria-label^="Previous "], html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root button[class*="size-7"][aria-label^="Next "]:hover {
+  background: var(--nav-arrow-hover-bg);
+  border-color: var(--nav-arrow-hover-border);
+  color: var(--nav-accent) !important;
+  box-shadow: var(--nav-accent-glow);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [aria-label="Previous slide"], html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [aria-label="Next slide"] svg,
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root button[class*="size-7"][aria-label^="Previous "], html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root button[class*="size-7"][aria-label^="Next "] svg {
+  color: currentColor;
+}
+
+/* the rail gets a real start and end instead of running into the header and
+   the viewport bottom; the right corners follow the skin's radius */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root aside.sb {
+  top: calc(var(--sb-top, 81px) + 40px);
+  bottom: auto;
+  height: auto;
+  padding: 8px 0;
+  grid-template-rows: auto auto auto;
+  border-top: 1px solid var(--nav-border);
+  border-bottom: 1px solid var(--nav-border);
+  border-radius: 0 var(--nav-item-radius) var(--nav-item-radius) 0;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root aside.sb .sb-bg {
+  border: 0;
+  border-radius: inherit;
+}
+
+/* the rail is content-sized now, so the active pill lives on the item instead
+   of the site's translated marker (which was measured for the centred rail) */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root aside.sb .sb-marker {
+  display: none;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root aside.sb .sb-item.is-active {
+  background: var(--nav-active-bg);
+  box-shadow: inset 0 0 0 1px var(--nav-active-border), 0 0 14px var(--nav-accent-soft);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root aside.sb .sb-item.is-active:before {
+  content: "";
+  position: absolute;
+  top: 25%;
+  bottom: 25%;
+  left: -12px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--nav-accent);
+  box-shadow: 0 0 10px var(--nav-accent-soft);
+}
+
+/* More grows the content-sized rail; respect the extension animation switch */
+
+html[data-bra-anim="on"]:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root aside.sb .sb-more {
+  transition: grid-template-rows .32s cubic-bezier(.4, 0, .2, 1) !important;
+}
+
+html[data-bra-anim="on"]:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root aside.sb .sb-more-inner .sb-item {
+  transition: opacity .2s ease, transform .28s cubic-bezier(.34, 1.56, .64, 1), color .16s ease, background-color .16s ease !important;
+}
+
+html[data-bra-anim="on"]:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root aside.sb .sb-more-toggle svg {
+  transition: transform .3s cubic-bezier(.34, 1.56, .64, 1) !important;
+}
+
+html[data-bra-anim="off"]:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root aside.sb .sb-more,
+html[data-bra-anim="off"]:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root aside.sb .sb-more-inner .sb-item,
+html[data-bra-anim="off"]:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root aside.sb .sb-more-toggle svg,
+html[data-bra-anim="off"]:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root aside.sb .sb-item {
+  transition: none !important;
+}
+
+/* account dropdown: the header's own w-60 menu */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[calc(100%+8px)]"][class*="w-60"] {
+  color: var(--mnu-text) !important;
+  background: var(--mnu-bg) !important;
+  border-color: var(--mnu-border) !important;
+  border-radius: var(--mnu-radius) !important;
+  box-shadow: var(--mnu-shadow) !important;
+  backdrop-filter: blur(18px) saturate(1.12);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[calc(100%+8px)]"][class*="w-60"] > div:first-child {
+  height: 3px;
+  background: var(--mnu-bar) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[calc(100%+8px)]"][class*="w-60"] div[class*="rounded-lg"][class*="px-3"][class*="py-3"] {
+  background: var(--mnu-soft) !important;
+  border: 1px solid var(--mnu-divider);
+  border-radius: calc(var(--mnu-radius) * .7) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[calc(100%+8px)]"][class*="w-60"] div[class*="blur-2xl"] {
+  background: var(--mnu-accent) !important;
+  opacity: .17;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[calc(100%+8px)]"][class*="w-60"] img[class*="size-10"] {
+  box-shadow: 0 0 0 2px var(--mnu-accent-soft), 0 0 14px var(--mnu-accent-soft);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[calc(100%+8px)]"][class*="w-60"] span[class*="text-sm"][class*="font-semibold"] {
+  color: var(--mnu-text) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[calc(100%+8px)]"][class*="w-60"] span[class*="text-[11px]"][class*="text-gray-400"] {
+  color: var(--mnu-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[calc(100%+8px)]"][class*="w-60"] span[class*="text-primary/60"] {
+  color: var(--mnu-accent) !important;
+  opacity: .85;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[calc(100%+8px)]"][class*="w-60"] div[class*="h-[1px]"] {
+  background: var(--mnu-divider) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[calc(100%+8px)]"][class*="w-60"] a[class*="group"][class*="px-3"][class*="py-2"] {
+  color: var(--mnu-muted) !important;
+  border-radius: calc(var(--mnu-radius) * .45);
+  transition: background-color .16s ease, color .16s ease;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[calc(100%+8px)]"][class*="w-60"] a[class*="group"][class*="px-3"][class*="py-2"]:hover,
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[calc(100%+8px)]"][class*="w-60"] a[class*="group"][class*="px-3"][class*="py-2"]:focus-visible {
+  color: var(--mnu-accent) !important;
+  background: var(--mnu-hover) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[calc(100%+8px)]"][class*="w-60"] a[class*="group"] svg {
+  color: var(--mnu-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[calc(100%+8px)]"][class*="w-60"] a[class*="group"]:hover svg,
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[calc(100%+8px)]"][class*="w-60"] a[class*="group"]:focus-visible svg {
+  color: var(--mnu-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[calc(100%+8px)]"][class*="w-60"] span[class*="ml-auto"][class*="bg-primary"] {
+  color: var(--mnu-badge-text) !important;
+  background: var(--mnu-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[calc(100%+8px)]"][class*="w-60"] button[class*="text-red-400"] {
+  color: var(--mnu-signout) !important;
+  border-radius: calc(var(--mnu-radius) * .45);
+  transition: background-color .16s ease, color .16s ease;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[calc(100%+8px)]"][class*="w-60"] button[class*="text-red-400"]:hover,
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[calc(100%+8px)]"][class*="w-60"] button[class*="text-red-400"]:focus-visible {
+  color: var(--mnu-signout) !important;
+  background: var(--mnu-signout-bg) !important;
+}
+
+/* notification dropdown: fixed, 64-wide, right-aligned under the bell */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[68px]"][class*="w-64"] {
+  color: var(--mnu-text) !important;
+  background: var(--mnu-bg) !important;
+  border-color: var(--mnu-border) !important;
+  border-radius: var(--mnu-radius) !important;
+  box-shadow: var(--mnu-shadow) !important;
+  backdrop-filter: blur(18px) saturate(1.12);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[68px]"][class*="w-64"] > div:first-child {
+  height: 3px;
+  background: var(--mnu-bar) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[68px]"][class*="w-64"] > div[class*="bg-black/40"] {
+  background: var(--mnu-soft) !important;
+  border-color: var(--mnu-divider) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[68px]"][class*="w-64"] > div[class*="bg-black/40"] > button {
+  color: var(--mnu-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[68px]"][class*="w-64"] > div[class*="bg-black/40"] > button:hover,
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[68px]"][class*="w-64"] > div[class*="bg-black/40"] > button:has(> span[class*="inset-0"]) {
+  color: var(--mnu-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[68px]"][class*="w-64"] > div[class*="bg-black/40"] > button > span[class*="inset-0"] {
+  background: var(--mnu-accent-soft) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[68px]"][class*="w-64"] > div[class*="bg-black/40"] > span[class*="bottom-0"] {
+  background: var(--mnu-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[68px]"][class*="w-64"] > div[class*="bg-black/20"] {
+  background: var(--mnu-soft) !important;
+  border-color: var(--mnu-divider) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[68px]"][class*="w-64"] > div[class*="bg-black/20"] button {
+  color: var(--mnu-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[68px]"][class*="w-64"] > div[class*="bg-black/20"] button:hover {
+  color: var(--mnu-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[68px]"][class*="w-64"] div[class*="scrollbar-thin"] {
+  scrollbar-color: var(--mnu-scroll) var(--mnu-scroll-track);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[68px]"][class*="w-64"] div[class*="scrollbar-thin"]::-webkit-scrollbar {
+  width: 5px;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[68px]"][class*="w-64"] div[class*="scrollbar-thin"]::-webkit-scrollbar-track {
+  background: var(--mnu-scroll-track);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[68px]"][class*="w-64"] div[class*="scrollbar-thin"]::-webkit-scrollbar-thumb {
+  background: var(--mnu-scroll);
+  border-radius: 4px;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[68px]"][class*="w-64"] div[class*="scrollbar-thin"] > button {
+  color: var(--mnu-text) !important;
+  background: transparent;
+  border-bottom: 1px solid var(--mnu-divider);
+  transition: background-color .16s ease;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[68px]"][class*="w-64"] div[class*="scrollbar-thin"] > button:last-child {
+  border-bottom: 0;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[68px]"][class*="w-64"] div[class*="scrollbar-thin"] > button:hover {
+  background: var(--mnu-hover) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[68px]"][class*="w-64"] div[class*="scrollbar-thin"] > button:has(div[class*="size-2"][class*="bg-primary"]) {
+  background: var(--mnu-hover) !important;
+  box-shadow: inset 2px 0 0 var(--mnu-accent);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[68px]"][class*="w-64"] div[class*="scrollbar-thin"] img[alt="Notification"] {
+  border-radius: var(--mnu-img-radius);
+  outline: 1px solid var(--mnu-divider);
+  outline-offset: -1px;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[68px]"][class*="w-64"] div[class*="scrollbar-thin"] > button p:first-child {
+  color: var(--mnu-text) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[68px]"][class*="w-64"] div[class*="scrollbar-thin"] > button p:last-child {
+  color: var(--mnu-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[68px]"][class*="w-64"] div[class*="scrollbar-thin"] div[class*="size-2"] {
+  background: var(--mnu-accent) !important;
+  box-shadow: 0 0 8px var(--mnu-accent-soft);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[68px]"][class*="w-64"] div[class*="scrollbar-thin"] p[class*="text-gray-400"],
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[68px]"][class*="w-64"] div[class*="scrollbar-thin"] p[class*="text-gray-500"] {
+  color: var(--mnu-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[68px]"][class*="w-64"] > div[class*="border-t"] > button {
+  color: var(--mnu-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header div[class*="top-[68px]"][class*="w-64"] > div[class*="border-t"] > button:hover {
+  color: var(--mnu-accent) !important;
+  background: var(--mnu-hover) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root header button[class*="p-2"][class*="relative"] > span[class*="bg-primary"] {
+  color: var(--mnu-badge-text) !important;
+  background: var(--mnu-accent) !important;
+  box-shadow: 0 0 0 2px var(--mnu-bg), 0 0 8px var(--mnu-accent-soft);
+}
+
+/* ------------------------------------------------------ anime detail page */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root {
+  --dt-panel: var(--srch-bg);
+  --dt-border: var(--srch-border);
+  --dt-border-soft: var(--srch-border-soft);
+  --dt-radius: var(--srch-radius);
+  --dt-inner: calc(var(--srch-radius) * .6);
+  --dt-shadow: var(--srch-shadow);
+  --dt-text: var(--srch-text);
+  --dt-muted: var(--mnu-muted);
+  --dt-faint: var(--srch-placeholder);
+  --dt-accent: var(--srch-accent);
+  --dt-accent-soft: var(--srch-accent-soft);
+  --dt-hover: var(--srch-row-hover);
+  --dt-chip-bg: var(--srch-chip-bg);
+  --dt-chip-border: var(--srch-chip-border);
+  --dt-chip-text: var(--srch-chip-text);
+  --dt-card: var(--srch-row-selected);
+  --dt-watch-bg: var(--primary);
+  --dt-watch-text: var(--primary-foreground);
+  --dt-poster-radius: calc(var(--srch-radius) * .7);
+}
+
+/* shell panels: the overview card and the facts rail */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main div[class*="rounded-xl"][class*="bg-zinc-900/50"] {
+  color: var(--dt-text) !important;
+  background: var(--dt-panel) !important;
+  border-color: var(--dt-border) !important;
+  border-radius: var(--dt-radius) !important;
+  box-shadow: var(--dt-shadow), inset 0 2px 0 var(--dt-accent) !important;
+  backdrop-filter: blur(18px) saturate(1.1);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main div[class*="rounded-lg"][class*="bg-zinc-900/50"][class*="p-4"] {
+  color: var(--dt-text) !important;
+  background: var(--dt-panel) !important;
+  border-color: var(--dt-border) !important;
+  border-radius: var(--dt-radius) !important;
+  box-shadow: var(--dt-shadow) !important;
+  backdrop-filter: blur(18px) saturate(1.1);
+}
+
+/* hero */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main img[alt="banner"] {
+  filter: blur(2px) brightness(.72) saturate(.9);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main h1 {
+  color: var(--dt-text) !important;
+  text-shadow: 0 2px 18px rgb(0 0 0 / .55);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main h2[data-anime-title] {
+  color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main p[class*="leading-6"][class*="font-light"] {
+  color: var(--dt-text) !important;
+  opacity: .92;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .genre-tag {
+  color: var(--dt-accent) !important;
+  background: var(--dt-accent-soft) !important;
+  border: 1px solid var(--dt-chip-border);
+  border-radius: 999px;
+  transition: background-color .16s ease, color .16s ease, border-color .16s ease;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .genre-tag:hover {
+  color: var(--dt-watch-text) !important;
+  background: var(--dt-accent) !important;
+  border-color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main div[class*="rounded-md"][class*="border-zinc-700"][class*="bg-zinc-800/30"] {
+  color: var(--dt-text) !important;
+  background: var(--dt-chip-bg) !important;
+  border-color: var(--dt-chip-border) !important;
+  border-radius: var(--dt-inner) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main img[class*="h-[350px]"][class*="w-[250px]"] {
+  border-radius: var(--dt-poster-radius) !important;
+  box-shadow: 0 18px 40px rgb(0 0 0 / .55), 0 0 0 1px var(--dt-border), 0 0 24px var(--dt-accent-soft);
+}
+
+/* action row */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .watch-now-btn {
+  color: var(--dt-watch-text) !important;
+  background: var(--dt-watch-bg) !important;
+  border-radius: var(--dt-inner) !important;
+  box-shadow: 0 6px 18px var(--dt-accent-soft);
+  transition: filter .16s ease, transform .16s ease;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .watch-now-btn svg {
+  fill: var(--dt-watch-text) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .watch-now-btn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main div[class*="h-9"][class*="items-stretch"][class*="border-zinc-700"] {
+  background: var(--dt-hover) !important;
+  border-color: var(--dt-border) !important;
+  border-radius: var(--dt-inner) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main div[class*="h-9"][class*="items-stretch"][class*="border-zinc-700"] button {
+  color: var(--dt-text) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main div[class*="h-9"][class*="items-stretch"][class*="border-zinc-700"] button:hover {
+  color: var(--dt-accent) !important;
+  background: var(--dt-hover) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main button[class*="h-9"][class*="border-zinc-700"] {
+  color: var(--dt-text) !important;
+  background: var(--dt-hover) !important;
+  border-color: var(--dt-border) !important;
+  border-radius: var(--dt-inner) !important;
+  transition: color .16s ease, background-color .16s ease, border-color .16s ease;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main button[class*="h-9"][class*="border-zinc-700"]:hover {
+  color: var(--dt-accent) !important;
+  background: var(--dt-hover) !important;
+  border-color: var(--dt-accent) !important;
+}
+
+/* facts rail */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main div[class*="rounded-lg"][class*="bg-zinc-900/50"][class*="p-4"] p {
+  color: var(--dt-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main div[class*="rounded-lg"][class*="bg-zinc-900/50"][class*="p-4"] span[class*="text-sm"] {
+  color: var(--dt-text) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main div[class*="rounded-lg"][class*="bg-zinc-900/50"][class*="p-4"] div[class*="border-t"] {
+  border-color: var(--dt-border-soft) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main div[class*="rounded-lg"][class*="bg-zinc-900/50"][class*="p-4"] a[href*="anilist.co"],
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main div[class*="rounded-lg"][class*="bg-zinc-900/50"][class*="p-4"] a[href*="myanimelist.net"] {
+  color: var(--dt-muted) !important;
+  transition: color .16s ease;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main div[class*="rounded-lg"][class*="bg-zinc-900/50"][class*="p-4"] a[href*="anilist.co"]:hover,
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main div[class*="rounded-lg"][class*="bg-zinc-900/50"][class*="p-4"] a[href*="myanimelist.net"]:hover {
+  color: var(--dt-accent) !important;
+}
+
+/* tabs */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .detail-tabs {
+  background: transparent !important;
+  overflow: clip !important;
+  border-color: var(--dt-border) !important;
+  border-radius: calc(var(--dt-radius) - 1px) calc(var(--dt-radius) - 1px) 0 0 !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .detail-tabs button[role="tab"] {
+  color: var(--dt-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .detail-tabs button[role="tab"]:hover {
+  color: var(--dt-accent) !important;
+  background: var(--dt-hover) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .detail-tabs button[role="tab"][aria-selected="true"] {
+  color: var(--dt-accent) !important;
+  background: var(--dt-accent-soft) !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .detail-tabs button[role="tab"][aria-selected="true"]:first-child {
+  border-top-left-radius: var(--dt-radius) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .detail-tabs button[role="tab"][aria-selected="true"]:last-child {
+  border-top-right-radius: var(--dt-radius) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .detail-tab-indicator {
+  display: none !important;
+}
+
+/* overview copy and chips */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .detail-panel h2 {
+  color: var(--dt-text) !important;
+  border-left: 2px solid var(--dt-accent);
+  padding-left: 8px;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .detail-panel h3 {
+  color: var(--dt-text) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .detail-panel span[class*="bg-zinc-800/50"][class*="px-2"][class*="py-1"] {
+  color: var(--dt-muted) !important;
+  background: var(--dt-chip-bg) !important;
+  border: 1px solid var(--dt-border-soft);
+  border-radius: var(--dt-inner) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .detail-panel a[href*="/search?studio="] {
+  color: var(--dt-text) !important;
+  background: var(--dt-chip-bg) !important;
+  border: 1px solid var(--dt-border-soft);
+  border-radius: var(--dt-inner) !important;
+  transition: color .16s ease, background-color .16s ease, border-color .16s ease;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .detail-panel a[href*="/search?studio="]:hover {
+  color: var(--dt-accent) !important;
+  background: var(--dt-hover) !important;
+  border-color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .detail-panel a[href*="/search?tag="] {
+  color: var(--dt-text) !important;
+  background: var(--dt-chip-bg) !important;
+  border: 1px solid var(--dt-border-soft);
+  border-radius: var(--dt-inner) !important;
+  transition: color .16s ease, background-color .16s ease, border-color .16s ease;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .detail-panel a[href*="/search?tag="] span {
+  color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .detail-panel a[href*="/search?tag="]:hover {
+  color: var(--dt-accent) !important;
+  background: var(--dt-hover) !important;
+  border-color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .detail-panel button[class*="text-zinc-500"] {
+  color: var(--dt-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .detail-panel button[class*="text-zinc-500"]:hover {
+  color: var(--dt-accent) !important;
+}
+
+/* stats cards */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .detail-panel div[class*="rounded-lg"][class*="bg-zinc-800/50"][class*="p-3"] {
+  background: var(--dt-card) !important;
+  border: 1px solid var(--dt-border-soft);
+  border-radius: var(--dt-inner) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .detail-panel div[class*="rounded-lg"][class*="bg-zinc-800/50"][class*="p-3"] span[class*="text-xs"] {
+  color: var(--dt-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .detail-panel div[class*="rounded-lg"][class*="bg-zinc-800/50"][class*="p-3"] span[class*="text-xl"] {
+  color: var(--dt-accent) !important;
+}
+
+/* cast rows */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .cast-row {
+  background: var(--dt-card) !important;
+  border-color: var(--dt-border) !important;
+  border-radius: var(--dt-inner) !important;
+  transition: background-color .16s ease, border-color .16s ease;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .cast-row:hover {
+  background: var(--dt-hover) !important;
+  border-color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .cast-row p {
+  color: var(--dt-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .cast-row span,
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .cast-row h4 {
+  color: var(--dt-text) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .detail-panel button[class*="text-primary"] {
+  color: var(--dt-accent) !important;
+}
+
+/* discussions */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root  .disc-deck a {
+  background: var(--dt-card) !important;
+  border: 1px solid var(--dt-border-soft);
+  border-radius: var(--dt-inner) !important;
+  transition: background-color .16s ease, border-color .16s ease;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root  .disc-deck a:hover {
+  background: var(--dt-hover) !important;
+  border-color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root  .disc-deck a span[class*="text-zinc-200"],
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root  .disc-deck a span[class*="text-sm"] {
+  color: var(--dt-text) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root  .disc-deck a span[class*="text-zinc-500"],
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root  .disc-deck a span[class*="text-xs"] {
+  color: var(--dt-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root  .disc-tag {
+  color: var(--dt-accent) !important;
+  background: var(--dt-accent-soft) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root  a[href*="/community?discuss="] {
+  color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root  a[href*="/community?discuss="]:hover {
+  color: var(--dt-text) !important;
+}
+
+/* related seasons rail */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="mt-6"][class*="border-t"][class*="pt-6"] {
+  border-color: var(--dt-border) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="mt-6"][class*="border-t"][class*="pt-6"] h3 {
+  color: var(--dt-text) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="mt-6"][class*="border-t"][class*="pt-6"] h3 svg {
+  color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root div[class*="mt-6"][class*="border-t"][class*="pt-6"] span[class*="text-zinc-500"] {
+  color: var(--dt-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root a[class*="h-[80px]"][class*="rounded-[10px]"] {
+  border-color: var(--dt-border) !important;
+  border-radius: var(--dt-inner) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root  a.active-season-card {
+  border-color: var(--dt-accent) !important;
+  box-shadow: 0 0 20px var(--dt-accent-soft) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root a[class*="h-[80px]"][class*="rounded-[10px]"]:hover {
+  border-color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root a[class*="h-[80px]"] span[class*="text-primary"] {
+  color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root a[class*="h-[80px]"] h4 {
+  color: var(--dt-text) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root a[class*="h-[80px]"] div[class*="text-[9px]"] {
+  color: var(--dt-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root a[class*="h-[80px]"] div[style*="radial-gradient"] {
+  background-image: radial-gradient(circle, var(--dt-accent-soft) 1.2px, transparent 1.2px) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [data-slot="carousel"] button {
+  color: var(--dt-text) !important;
+  background: var(--dt-card) !important;
+  border-color: var(--dt-border) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [data-slot="carousel"] button:hover {
+  color: var(--dt-accent) !important;
+  border-color: var(--dt-accent) !important;
+}
+
+/* breadcrumb and title */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main nav[aria-label="Breadcrumb"] {
+  color: var(--dt-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main nav[aria-label="Breadcrumb"] a {
+  color: var(--dt-muted) !important;
+  transition: color .16s ease;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main nav[aria-label="Breadcrumb"] a:hover {
+  color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main h1 {
+  color: var(--dt-text) !important;
+}
+
+/* report banner and watch toolbar */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main div[class*="bg-primary/30"][class*="rounded-md"] {
+  color: var(--dt-text) !important;
+  background: var(--dt-accent-soft) !important;
+  border: 1px solid var(--dt-chip-border);
+  border-radius: var(--dt-inner) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .tb-pill {
+  color: var(--dt-text) !important;
+  background: var(--dt-card) !important;
+  border: 1px solid var(--dt-border-soft);
+  border-radius: var(--dt-inner) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .tb-pill span[class*="text-primary"] {
+  color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .tb-pill span[class*="text-muted-foreground"] {
+  color: var(--dt-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .tb-btn {
+  color: var(--dt-muted) !important;
+  background: var(--dt-card) !important;
+  border: 1px solid var(--dt-border-soft);
+  border-radius: var(--dt-inner) !important;
+  transition: color .16s ease, background-color .16s ease, border-color .16s ease;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .tb-btn:hover {
+  color: var(--dt-accent) !important;
+  background: var(--dt-hover) !important;
+  border-color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .tb-btn[class*="text-primary"] {
+  color: var(--dt-watch-text) !important;
+  background: var(--dt-accent) !important;
+  border-color: var(--dt-accent) !important;
+  box-shadow: 0 0 12px var(--dt-accent-soft);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .tb-btn[class*="text-primary"] svg {
+  color: var(--dt-watch-text) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .tb-btn[class*="text-primary"]:hover {
+  color: var(--dt-watch-text) !important;
+  background: var(--dt-accent) !important;
+  border-color: var(--dt-accent) !important;
+}
+
+/* server selector */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .watch-servers-enter div[class*="bg-card-background"] {
+  background: var(--dt-card) !important;
+  border: 1px solid var(--dt-border-soft);
+  border-radius: var(--dt-inner) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .watch-servers-enter span[class*="text-zinc-400"],
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .watch-servers-enter span[class*="text-zinc-500"] {
+  color: var(--dt-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .watch-servers-enter .server-btn-enhanced {
+  color: var(--dt-muted) !important;
+  background: var(--dt-hover) !important;
+  border-color: var(--dt-border-soft) !important;
+  border-radius: var(--dt-inner) !important;
+  transition: color .16s ease, background-color .16s ease, border-color .16s ease;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .watch-servers-enter .server-btn-enhanced[class*="bg-primary"] {
+  color: var(--dt-watch-text) !important;
+  background: var(--dt-accent) !important;
+  border-color: var(--dt-accent) !important;
+  box-shadow: 0 0 12px var(--dt-accent-soft);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .watch-servers-enter .server-btn-enhanced:hover {
+  color: var(--dt-accent) !important;
+  border-color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .watch-servers-enter .server-btn-enhanced[class*="bg-primary"]:hover {
+  color: var(--dt-watch-text) !important;
+}
+
+/* episode rail header, search and filters */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main input[placeholder*="Search episodes"] {
+  color: var(--dt-text) !important;
+  background: var(--dt-card) !important;
+  border-color: var(--dt-border-soft) !important;
+  border-radius: var(--dt-inner) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main input[placeholder*="Search episodes"]::placeholder {
+  color: var(--dt-faint) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main input[placeholder*="Search episodes"]:focus {
+  border-color: var(--dt-accent) !important;
+  box-shadow: 0 0 0 2px var(--dt-accent-soft);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main div[class*="border-zinc-700/60"][class*="bg-zinc-800/40"] {
+  background: var(--dt-card) !important;
+  border-color: var(--dt-border) !important;
+  border-radius: var(--dt-inner) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main div[class*="border-zinc-700/60"][class*="bg-zinc-800/40"] button {
+  color: var(--dt-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main div[class*="border-zinc-700/60"][class*="bg-zinc-800/40"] button[class*="bg-white/10"] {
+  color: var(--dt-accent) !important;
+  background: var(--dt-accent-soft) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main button[aria-label*="episode view"] {
+  color: var(--dt-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main button[aria-label*="episode view"]:hover {
+  color: var(--dt-accent) !important;
+}
+
+/* episode cards */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .ep-card {
+  color: var(--dt-text) !important;
+  background: var(--dt-card) !important;
+  border: 1px solid var(--dt-border-soft) !important;
+  border-radius: var(--dt-inner) !important;
+  overflow: hidden;
+  transition: background-color .16s ease, border-color .16s ease;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .ep-card:hover {
+  background: var(--dt-hover) !important;
+  border-color: var(--dt-border) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .ep-card.is-playing {
+  background: var(--dt-card) !important;
+  border-color: var(--dt-accent) !important;
+  box-shadow: inset 3px 0 0 var(--dt-accent), 0 0 16px var(--dt-accent-soft);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .ep-scrim {
+  background: linear-gradient(90deg, var(--dt-accent-soft), transparent 65%) !important;
+  opacity: .55;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .ep-arc,
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .ep-notch {
+  background: var(--dt-accent-soft) !important;
+  border-color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .ep-thumb {
+  border-radius: var(--dt-inner) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .ep-play-chip {
+  color: var(--dt-watch-text) !important;
+  background: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .ep-title {
+  color: var(--dt-text) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .ep-title-num {
+  color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .ep-desc {
+  color: var(--dt-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .ep-aired {
+  color: var(--dt-faint) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .ep-tag {
+  color: var(--dt-accent) !important;
+  background: var(--dt-accent-soft) !important;
+  border: 1px solid var(--dt-chip-border);
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .ep-tag.sub,
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .ep-tag.dub {
+  color: var(--dt-chip-text) !important;
+  background: var(--dt-chip-bg) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .ep-card.is-playing .ep-title {
+  color: var(--dt-text) !important;
+}
+
+/* about anime */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .watch-info-enter > div[class*="bg-zinc-900/40"] {
+  background: var(--dt-card) !important;
+  border-color: var(--dt-border) !important;
+  border-radius: var(--dt-radius) !important;
+  box-shadow: var(--dt-shadow) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .watch-info-enter h2,
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .watch-info-enter h3 {
+  color: var(--dt-text) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .watch-info-enter p {
+  color: var(--dt-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .watch-info-enter img {
+  border-radius: var(--dt-poster-radius) !important;
+  outline: 1px solid var(--dt-border);
+  outline-offset: -1px;
+}
+
+/* rating */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .anime-rating .ar-tag {
+  color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .anime-rating .ar-caption,
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .anime-rating .ar-votes {
+  color: var(--dt-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .anime-rating .ar-avg {
+  color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .anime-rating .ar-star svg {
+  color: var(--dt-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .anime-rating .ar-arc,
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .anime-rating .ar-dots {
+  color: var(--dt-accent-soft) !important;
+}
+
+/* season cards */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .active-season-card {
+  border-color: var(--dt-accent) !important;
+  box-shadow: 0 0 16px var(--dt-accent-soft) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main a[class*="h-[75px]"] {
+  border-color: var(--dt-border) !important;
+  border-radius: var(--dt-inner) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main a[class*="h-[75px]"] span[class*="text-primary"] {
+  color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main a[class*="h-[75px]"] h3,
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main a[class*="h-[75px]"] h4 {
+  color: var(--dt-text) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main a[class*="h-[75px]"] div[class*="text-[9px]"] {
+  color: var(--dt-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main a[class*="h-[75px]"] div[style*="radial-gradient"] {
+  background-image: radial-gradient(circle, var(--dt-accent-soft) 1.2px, transparent 1.2px) !important;
+}
+
+/* watch page: view details, related/recommendation cards */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main a[class*="watch-info-extra"] {
+  color: var(--dt-muted) !important;
+  background: var(--dt-hover) !important;
+  border-color: var(--dt-border) !important;
+  border-radius: var(--dt-inner) !important;
+  transition: color .16s ease, background-color .16s ease, border-color .16s ease;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main a[class*="watch-info-extra"]:hover {
+  color: var(--dt-accent) !important;
+  background: var(--dt-card) !important;
+  border-color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .scrollbar-hide > div:first-child span[class*="bg-white"] {
+  background: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .scrollbar-hide > div:first-child h2 {
+  color: var(--dt-text) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .scrollbar-hide a > div[class*="bg-card-background"] {
+  background: var(--dt-card) !important;
+  border: 1px solid var(--dt-border-soft);
+  border-radius: var(--dt-inner) !important;
+  transition: background-color .16s ease, border-color .16s ease;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .scrollbar-hide a > div[class*="bg-card-background"]:hover {
+  background: var(--dt-hover) !important;
+  border-color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .scrollbar-hide a p[data-anime-title] {
+  color: var(--dt-text) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .scrollbar-hide a p[data-anime-title][class*="text-primary"] {
+  color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .scrollbar-hide a p[class*="text-[10px]"],
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .scrollbar-hide a p[class*="text-xs"] {
+  color: var(--dt-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .scrollbar-hide a span[class*="text-primary"] {
+  color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .scrollbar-hide a svg[class*="text-yellow"] {
+  color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .scrollbar-hide img {
+  border-radius: var(--dt-inner);
+}
+
+/* comments */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main div[class*="pb-20"][class*="md:pb-0"] > div:first-child {
+  background: var(--dt-card) !important;
+  border-color: var(--dt-border) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main div[class*="pb-20"][class*="md:pb-0"] > div:first-child h2 {
+  color: var(--dt-text) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main div[class*="pb-20"][class*="md:pb-0"] > div:first-child span[class*="bg-primary"] {
+  color: var(--dt-watch-text) !important;
+  background: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main div[class*="pb-20"][class*="md:pb-0"] > div:first-child button[class*="bg-primary"] {
+  color: var(--dt-watch-text) !important;
+  background: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main div[class*="pb-20"][class*="md:pb-0"] > div:first-child button:not([class*="bg-primary"]) {
+  color: var(--dt-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main div[class*="pb-20"][class*="md:pb-0"] > div:first-child button:not([class*="bg-primary"]):hover {
+  color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main div[class*="pb-20"][class*="md:pb-0"] textarea {
+  color: var(--dt-text) !important;
+  background: var(--dt-card) !important;
+  border-color: var(--dt-border-soft) !important;
+  border-radius: var(--dt-inner) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main div[class*="pb-20"][class*="md:pb-0"] textarea::placeholder {
+  color: var(--dt-faint) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main div[class*="pb-20"][class*="md:pb-0"] textarea:focus {
+  border-color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main div[class*="pb-20"][class*="md:pb-0"] a[href="/guidelines"] {
+  color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .comment-container {
+  color: var(--dt-text) !important;
+  background: var(--dt-card) !important;
+  border: 1px solid var(--dt-border-soft);
+  border-radius: var(--dt-inner) !important;
+  padding: 10px 12px;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .comment-container:hover {
+  border-color: var(--dt-border) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .comment-container p {
+  color: var(--dt-text) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .comment-container span[class*="text-zinc-"] {
+  color: var(--dt-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .comment-container a[href^="/@"] {
+  color: var(--dt-text) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .comment-container a[href^="/@"]:hover {
+  color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .comment-container button {
+  color: var(--dt-muted) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .comment-container button:hover {
+  color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .custom-scrollbar {
+  scrollbar-color: var(--dt-accent) transparent;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .custom-scrollbar::-webkit-scrollbar {
+  width: 5px;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--dt-accent);
+  border-radius: 4px;
+}
+
+/* watch page: episode-number grid shape and states */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main .grid-ep-hover[class*="amber"]:not(.episode-playing) {
+  color: var(--dt-accent) !important;
+  background: var(--dt-accent-soft) !important;
+  border-color: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main span[class*="bg-amber"] {
+  background: var(--dt-accent) !important;
+}
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main span[class*="text-amber"] {
+  color: var(--dt-accent) !important;
+}

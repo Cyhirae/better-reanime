@@ -5,7 +5,7 @@
 **A random anime picker and ten selectable skins for [reanime.cz](https://reanime.cz).**
 
 ![Manifest V3](https://img.shields.io/badge/manifest-v3-4c1?style=flat-square)
-![Version](https://img.shields.io/badge/version-1.2.0-4c1?style=flat-square)
+![Version](https://img.shields.io/badge/version-1.3.0-4c1?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
 
 <img src="screenshots/preview-themes.jpg" alt="Nine skins: Christmas, Halloween, Sakura, Summer Matsuri, Momiji, Hatsumode, Neon District, Ink &amp; Halftone, Pastoral Dusk" width="100%">
@@ -26,6 +26,7 @@ A dice button in the Re:ANIME header that rolls a random title from the site's c
 - **Filters** — skip adult titles, avoid the last 40 picks, minimum rating (5.0 → 9.0)
 - **Click behaviour** — open a preview card in place, or jump straight to the player
 - **History** — <kbd>Alt</kbd>+<kbd>H</kbd> opens the last picks; <kbd>Alt</kbd>+<kbd>R</kbd> rerolls anywhere on the site
+- **Settings in the header** — the gear next to the history button opens the extension's popup right on the page, so you don't need to pin the extension
 
 ### 🎨 Themes
 
