@@ -5,7 +5,7 @@
 **A random anime picker and ten selectable skins for [reanime.cz](https://reanime.cz).**
 
 ![Manifest V3](https://img.shields.io/badge/manifest-v3-4c1?style=flat-square)
-![Version](https://img.shields.io/badge/version-1.3.0-4c1?style=flat-square)
+![Version](https://img.shields.io/badge/version-1.4.0-4c1?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
 
 <img src="screenshots/preview-themes.jpg" alt="Nine skins: Christmas, Halloween, Sakura, Summer Matsuri, Momiji, Hatsumode, Neon District, Ink &amp; Halftone, Pastoral Dusk" width="100%">
@@ -35,6 +35,12 @@ badges, spinners, scrollbars — changes together. The extension's own popup and
 the same palette. The watch player is skinned too: the cross-origin flixcloud ArtPlayer frame gets
 the current skin's controls, menus, progress bar and skip-intro/outro ranges; official skins leave
 the provider player native.
+
+Every unofficial skin also covers the rest of the site, not just the browsing grid: search and its
+filters, the weekly schedule, community posts, news, Watch2Gether rooms, the leaderboard, requests,
+guides, support, the shop, the whole settings area under `/profile` and public profiles (`/@name`).
+The site paints those pages with hardcoded near-blacks and shadcn tokens that ignore its own
+`--primary` / `--background` / `--card`, so `themes/pages.css` remaps both onto each skin's palette.
 
 | Theme | Group | What it changes |
 | --- | --- | --- |
@@ -95,6 +101,8 @@ Picking a theme applies instantly, no reload needed. The choice is stored in
 manifest.json
 lib/theme.js            theme registry: groups, labels, colour tokens
 themes/apply.js         applies the selected theme, keeps it applied across SPA navigation
+themes/pages.css        shared page surfaces (search, schedule, community, news, watch2gether,
+                        leaderboard, requests, guides, support, shop, /profile, /@name)
 themes/fx.css           shared particle engine (tiling fall / rise / drift)
 themes/logo.css         shared header-logo chrome: hover layer, crossfade, lift
 themes/player.css       cross-origin flixcloud ArtPlayer skin
@@ -207,8 +215,8 @@ every card. Every screenshot in this README was taken that way.
 - **Animations are a switch, not a system query**: the Themes tab has **Animations → On / Off**
   (default On). On runs the particle layers, the hover eases and the site's seasonal effects even if
   Windows' *Animation effects* setting is off — that switch drives `prefers-reduced-motion`, and
-  having it off used to freeze every skin with no way to tell why. Off freezes the layers where they
-  stand and hides the Christmas snow; the logo accent then changes in one step instead of easing.
+  having it off used to freeze every skin with no way to tell why. Off removes the particle layers
+  and the Christmas snow entirely; the logo accent then changes in one step instead of easing.
 - Matches `reanime.cz` and the provider's player frames on `flixcloud.cc` (plus localhost for the
   harness). The player rule exists only so the watch iframe can wear the skin it was given; it reads
   the same stored theme and nothing else.

@@ -311,6 +311,7 @@
     const fxBase = document.getElementById(FX_CSS_ID);
     if (fxBase) fxBase.remove();
     restoreLogo();
+    restoreFooterLogo();
     dropLogoTint();
     const fx = document.getElementById(FX_ID);
     if (fx) fx.remove();
@@ -454,6 +455,70 @@
     });
   }
 
+  /* ------------------------------------------------------------- footer logo */
+
+  /* The footer carries a second copy of the wordmark. Header-only repainting
+   * left that one bright green on every skin, which read as a leftover — so it
+   * takes the same painted copy, without the hover veil. */
+  function footerLogo() {
+    const img = document.querySelector('footer img[alt="Re:ANIME"], footer picture img');
+    if (!img) return null;
+    const picture = img.closest('picture');
+    return { img, source: picture ? picture.querySelector('source') : null };
+  }
+
+  function restoreFooterLogo() {
+    const els = footerLogo();
+    if (!els) return;
+    const { img, source } = els;
+    if (img.dataset.braFooterOrig === undefined) return;
+    const origSrc = img.dataset.braFooterOrig;
+    const origSet = source ? source.dataset.braFooterOrig : '';
+    if (origSrc && img.getAttribute('src') !== origSrc) img.setAttribute('src', origSrc);
+    if (source && origSet && source.getAttribute('srcset') !== origSet) source.setAttribute('srcset', origSet);
+    delete img.dataset.braFooterArt;
+  }
+
+  function syncFooterLogo(id) {
+    const els = footerLogo();
+    if (!els) return;
+    const { img, source } = els;
+    if (img.dataset.braFooterOrig === undefined) {
+      img.dataset.braFooterOrig = img.currentSrc || img.getAttribute('src') || '';
+      if (source) source.dataset.braFooterOrig = source.getAttribute('srcset') || '';
+    }
+    const origSrc = img.dataset.braFooterOrig;
+    const origSet = source ? source.dataset.braFooterOrig : '';
+
+    const reset = () => {
+      if (origSrc && img.getAttribute('src') !== origSrc) img.setAttribute('src', origSrc);
+      if (source && origSet && source.getAttribute('srcset') !== origSet) source.setAttribute('srcset', origSet);
+      delete img.dataset.braFooterArt;
+    };
+
+    if (!LOGO_TINT.has(id)) { reset(); return; }
+
+    const root = getComputedStyle(document.documentElement);
+    const ink = root.getPropertyValue('--bra-logo-ink').trim();
+    const hot = root.getPropertyValue('--bra-logo-ink-hot').trim();
+    if (!ink || !hot) { reset(); return; }
+    const want = `${id}|${ink}|${hot}`;
+    if (img.dataset.braFooterArt === want) return;
+
+    const inkRgb = rgbOf(ink);
+    const hotRgb = rgbOf(hot);
+    if (!inkRgb || !hotRgb) { reset(); return; }
+
+    paintArt(origSrc, inkRgb, hotRgb).then((art) => {
+      if (!art || theme !== id) return;
+      const now = getComputedStyle(document.documentElement);
+      if (now.getPropertyValue('--bra-logo-ink').trim() !== ink) return; // theme moved on
+      if (source) source.setAttribute('srcset', art.rest);
+      if (img.getAttribute('src') !== art.rest) img.setAttribute('src', art.rest);
+      img.dataset.braFooterArt = want;
+    });
+  }
+
   /* ------------------------------------------------------------------- paint */
 
   /* Idempotent: safe to call once a second from the enforcement timer. */
@@ -468,6 +533,7 @@
     if (theme === 'xmas') {
       dropLogoTint();
       syncLogo(theme);
+      syncFooterLogo(theme);
       if (!root.classList.contains('xmas')) root.classList.add('xmas');
       if (root.getAttribute('data-xmas-style') !== 'frost') root.setAttribute('data-xmas-style', 'frost');
       if (root.hasAttribute('data-bra-theme')) root.removeAttribute('data-bra-theme');
@@ -488,6 +554,7 @@
     ensureCss(LINK_ID, `themes/${theme}.css`);
     ensureFx(FX[theme]);
     syncLogo(theme);
+    syncFooterLogo(theme);
   }
 
   /* ------------------------------------------------------------------- apply */

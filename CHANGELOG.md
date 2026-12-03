@@ -6,6 +6,64 @@ All notable changes to this project. Format follows
 
 ## [Unreleased]
 
+## [1.4.0] — 2026-12-03
+
+### Added
+
+- **The footer and the global chat follow the skin.** The footer's black/90 glass slab, gray copy,
+  social icons, language switch and legal links now take the skin's surfaces and accent; the footer
+  wordmark is repainted with the same accent as the header one (and restored when the skin is removed).
+  The global chat is themed end to end: scrim, header, transcript, reaction and quote pills, composer,
+  send button, and the ON AIR radio rail (progress, equaliser, Tune in, Request, queue rows). Its
+  collapsed bar — the fixed strip at the bottom of every page that opens the chat — takes the skin's
+  surface too, with an accent live pill and a pink count instead of a black strip. The chat
+  rules sheet's confirm button was accent-on-accent text and now uses the skin's ink.
+- **The unofficial skins now cover the whole site.** Search (filters, result cards, pagination),
+  the weekly schedule, community, news, Watch2Gether, the leaderboard, requests, guides, support
+  (including the ticket list and the New Ticket dialog), the shop, every settings page under
+  `/profile` and public profiles (`/@name`) follow the selected skin instead of keeping the site's
+  hardcoded near-blacks. `themes/pages.css` carries the shared layer;
+  each skin imports it after `base.css`. The site's own shadcn tokens (`--secondary`, `--muted`,
+  `--accent`, `--popover`, `--sidebar`) are remapped onto the skin as well, so component-based pages
+  (community, composer, chips, dialogs) theme together. Metal rank rings and rarity colours are left
+  alone — they encode information, not chrome.
+
+### Changed
+
+- **Animations Off now removes the particle FX** instead of freezing them in place. The themed
+  layers (petals, fireflies, leaves, flecks, scanlines, clouds) are hidden outright, matching how
+  the Christmas snow and Halloween bats already behaved.
+
+### Fixed
+
+- **Watchlist and community chip bars no longer wear the header CTA's dress.** Every skin styles
+  `.bg-primary` buttons like the header call-to-action — gradient fills, 999px pills, offset shadows —
+  which on a 28px chip spilled past the chip and left the active tab a lopsided pill with a stray
+  shadow. The public-profile watchlist folders (`.folder-embla`) and the community category chips/sort
+  tabs now get a flat accent fill, one radius across the row, and themed inactive chips instead of the
+  site's `#141414`. Profile rules now key off `.sb-bleed`, which every public profile has — the previous
+  `.cover-canvas` marker only exists when a user has a cover image.
+- **Pinned post badges and titles are readable on the community page.** Two bare `span[class*="bg-amber"]`
+  / `span[class*="text-amber"]` rules in `base.css` — written for the watch page's episode grid — were
+  repainting every amber badge on the site, so the community's Pinned badge became a solid accent block
+  with an invisible icon. They are scoped to the episode grid now. Posts without a cover also no longer
+  show the generated grey-on-grey duplicate title that the site draws into its placeholder image; the
+  card keeps its real white title over the themed panel.
+- **The privacy segmented control is readable again.** The selected option in Preferences → Privacy is a
+  sliding thumb behind the buttons; the skin painted the buttons with a solid card colour, hid the
+  thumb and left the site's white labels on a dark fill. The thumb is now a tinted pill with an accent
+  ring and the labels keep a light, readable tone on every skin.
+- **Community hub surfaces read as part of the skin.** Cards, the composer, the pinned carousel and the
+  filter chips were plain `bg-card`, which at skin depth sat too close to the page colour. They now
+  carry a small accent lift, a corner wash, an accent border and the same hover glow the news cards
+  use; the notice's hardcoded red ticket link follows the accent. The hub also follows each skin's
+  corner language — Neon District (2px) and Ink & Halftone (0) square off cards, chips, sort tabs and
+  tags, while the rounded skins keep their radii.
+- **Continue Watching play button no longer turns see-through on hover.** The site wraps that rail
+  in a carousel, so the anime-detail carousel styling (a translucent `--dt-card` paint, applied
+  `!important`) was landing on the rail's play and remove buttons and washing out the themed play
+  plate. Those rules now skip any carousel that holds Continue Watching cards.
+
 ## [1.3.0] — 2026-12-02
 
 ### Added

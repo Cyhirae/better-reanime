@@ -9,6 +9,7 @@
 
 @import url("fx.css");
 @import url("base.css");
+@import url("pages.css");
 
 /* The site chrome, poster corners, loader mask and scrollbar are shared with the
    other unofficial skins and live in themes/base.css, imported above; this file

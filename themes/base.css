@@ -1304,13 +1304,18 @@ html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="
   background-image: radial-gradient(circle, var(--dt-accent-soft) 1.2px, transparent 1.2px) !important;
 }
 
-html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [data-slot="carousel"] button {
+/* The site wraps the home page's Continue Watching rail in a carousel too, so
+   exclude any carousel that holds its cards: otherwise the translucent
+   --dt-card paint (and the accent text) lands on the rail's play and remove
+   buttons, and the play plate's picker fill washes out to near-transparent. */
+
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [data-slot="carousel"]:not(:has(a[class*="group/cw"])) button {
   color: var(--dt-text) !important;
   background: var(--dt-card) !important;
   border-color: var(--dt-border) !important;
 }
 
-html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [data-slot="carousel"] button:hover {
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root [data-slot="carousel"]:not(:has(a[class*="group/cw"])) button:hover {
   color: var(--dt-accent) !important;
   border-color: var(--dt-accent) !important;
 }
@@ -1784,10 +1789,14 @@ html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="
   border-color: var(--dt-accent) !important;
 }
 
-html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main span[class*="bg-amber"] {
+/* The episode grid's own amber chips. These were once bare `main span[...]`
+   rules, which also repainted every amber badge on the site — the community's
+   Pinned badge turned into a solid accent block with an invisible icon. They
+   are scoped to the grid now. */
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main [class*="grid-ep"] span[class*="bg-amber"] {
   background: var(--dt-accent) !important;
 }
 
-html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main span[class*="text-amber"] {
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main [class*="grid-ep"] span[class*="text-amber"] {
   color: var(--dt-accent) !important;
 }

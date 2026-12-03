@@ -94,12 +94,8 @@
   contain: paint;
 }
 
-/* Animations off: freeze the layers instead of deleting them, so a skin still
-   reads as itself — frozen petals and leaves look like decoration, an empty
-   page looks broken. This is the extension's own switch (data-bra-anim), not
-   the OS: prefers-reduced-motion is never consulted, so what you pick in the
-   popup is what every machine shows. */
-html[data-bra-anim="off"] .brafx-fall,
-html[data-bra-anim="off"] .brafx-drift,
-html[data-bra-anim="off"] .brafx-sway { animation: none !important; }
-html[data-bra-anim="off"] .brafx-cy .cy-sweep { display: none; }
+/* Animations off: the particle layers are decoration, not structure, so they
+   come off entirely instead of freezing in place. This is the extension's own
+   switch (data-bra-anim), not the OS: prefers-reduced-motion is never
+   consulted, so what you pick in the popup is what every machine shows. */
+html[data-bra-anim="off"] #bra-theme-fx { display: none !important; }

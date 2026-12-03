@@ -28,7 +28,8 @@ Small hobby project, low ceremony. Bug reports and theme ideas are welcome.
    Content scripts are cached until you do.
 
 3. **Run the picker tests** if you touched `random.js` or the settings in `lib/theme.js`:
-   `node --test tests/` (no install needed).
+   `node --test tests/*.test.js` (no install needed; on Node 22 a bare directory argument is treated
+   as a module path and fails).
 
 4. **Gate motion on the extension's switch.** Anything that moves belongs behind
    `html[data-bra-anim="off"]`, the popup's **Animations → Off**. Do not use
@@ -52,12 +53,19 @@ Small hobby project, low ceremony. Bug reports and theme ideas are welcome.
    Add the id to `ORDER` too. Keep `accInk` dark — it is the text colour *on* the accent, and every
    accent here is light.
 
-2. `themes/mytheme.css` — `@import url("fx.css"); @import url("base.css");`, then the palette
-   override on `html[data-bra-theme="mytheme"]:root` and your skin's own decor. The shared structure
-   (site chrome, poster corners, loader mask, scrollbar) lives in `themes/base.css`: add
-   `[data-bra-theme="mytheme"]` to the `:is(...)` list at the top of each of its rules (a find/replace
-   on the list). Start from an existing skin; `sakura.css` is the tidiest example with particles,
-   `manga.css` without.
+2. `themes/mytheme.css` — `@import url("fx.css"); @import url("base.css"); @import url("pages.css");`,
+   then the palette override on `html[data-bra-theme="mytheme"]:root` and your skin's own decor. The
+   shared structure (site chrome, poster corners, loader mask, scrollbar) lives in `themes/base.css`
+   and the rest of the site's pages in `themes/pages.css`: add `[data-bra-theme="mytheme"]` to the
+   `:is(...)` list at the top of each of their rules (a find/replace on the list). Start from an
+   existing skin; `sakura.css` is the tidiest example with particles, `manga.css` without.
+
+   `pages.css` needs no palette of its own: it reads the `--dt-*` tokens `base.css` derives from
+   `--srch-*` in your skin, plus the site's `--card` / `--background`. Its page-scoped rules use
+   `main:has(.component)`, so they only fire on the page that has that component; adding a new page
+   means picking a component class the site already gives that page (`.news-card`, `.lobby-card`,
+   `.req-card`, `.guide-row`, `.shop-card`, `.settings-shell`, `.sidebar-section`, `.timeline-item`,
+   `.cover-canvas`) rather than guessing at Tailwind utilities.
 
 3. Particles, if you want them — one markup string in the `FX` map in `themes/apply.js`, and layer
    classes in your CSS:
