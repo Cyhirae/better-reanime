@@ -1,0 +1,104 @@
+{
+  "manifest_version": 3,
+  "name": "Better Re:ANIME",
+  "version": "1.5.0",
+  "description": "Random anime picker (TV, movies, OVA, ONA, specials) plus ten selectable themes for reanime.cz — the site's own skins and eight the extension adds.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "better-reanime@cyhirae.dev",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    },
+    "gecko_android": {
+      "strict_min_version": "142.0"
+    }
+  },
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://reanime.cz/*",
+    "https://*.reanime.cz/*",
+    "https://flixcloud.cc/*",
+    "https://*.flixcloud.cc/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://reanime.cz/*",
+        "https://*.reanime.cz/*"
+      ],
+      "js": [
+        "lib/theme.js",
+        "themes/apply.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://reanime.cz/*",
+        "https://*.reanime.cz/*"
+      ],
+      "js": [
+        "lib/theme.js",
+        "random.js"
+      ],
+      "css": [
+        "random.css",
+        "themes/firefox.css"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://flixcloud.cc/*",
+        "https://*.flixcloud.cc/*"
+      ],
+      "js": [
+        "lib/theme.js",
+        "themes/player.js"
+      ],
+      "css": [
+        "themes/player.css",
+        "themes/firefox.css"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "themes/*.css",
+        "themes/img/*",
+        "popup.html"
+      ],
+      "matches": [
+        "https://reanime.cz/*",
+        "https://*.reanime.cz/*"
+      ]
+    }
+  ],
+  "action": {
+    "default_title": "Better Re:ANIME",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

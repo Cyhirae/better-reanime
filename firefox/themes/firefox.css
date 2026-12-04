@@ -1,0 +1,57 @@
+/* ============================================================================
+   Better Re:ANIME — Gecko additions
+   Only loaded by the Firefox build (declared in firefox/manifest.json).
+   The Chromium build never sees this file, and every shared stylesheet stays
+   byte-identical between the two builds.
+
+   Everything below covers a place where Firefox ignores a rule Chromium obeys —
+   ::-webkit-scrollbar, ::-webkit-slider-thumb — with the Gecko equivalent.
+   Colours come from the same custom properties the skins already publish, so a
+   new skin needs no entry here.
+   ========================================================================== */
+
+/* ------------------------------------------------------------------ scrollbar */
+
+/* ::-webkit-scrollbar is a no-op in Gecko; scrollbar-color/scrollbar-width are
+   the standard properties, and the skins' accent already carries the palette.
+   The Chrome side paints a gradient thumb (dark → light); mixing the accent
+   toward black gives the same mid tone without repeating seven hex pairs here. */
+
+html[data-bra-theme] {
+  scrollbar-width: thin;
+  scrollbar-color:
+    color-mix(in oklch, var(--bra-acc, #8dff2e) 58%, #000)
+    var(--bra-bg, #0d0d0f);
+}
+
+/* The random card's history list: random.js styles its Chromium scrollbar
+   inline, and an inline-styled ::-webkit-scrollbar rule is invisible here. */
+
+.hist-list {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklch, var(--ra-acc, #8dff2e) 35%, transparent) transparent;
+}
+
+/* --------------------------------------------------------------------- player */
+
+/* The provider player is themed from themes/player.css, which sets
+   --pl-accent/--pl-track on the frame's <html>. Gecko needs the -moz- pseudo
+   elements; the ::-webkit- ones beside them are ignored here. */
+
+html[data-bra-player] {
+  scrollbar-width: thin;
+  scrollbar-color: var(--pl-accent) transparent;
+}
+
+html[data-bra-player] .art-setting-range::-moz-range-track {
+  background: var(--pl-track) !important;
+}
+
+html[data-bra-player] .art-setting-range::-moz-range-progress {
+  background: var(--pl-accent) !important;
+}
+
+html[data-bra-player] .art-setting-range::-moz-range-thumb {
+  background: var(--pl-accent) !important;
+  border: 0;
+}

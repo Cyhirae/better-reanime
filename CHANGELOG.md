@@ -6,6 +6,34 @@ All notable changes to this project. Format follows
 
 ## [Unreleased]
 
+## [1.5.0] — 2026-12-04
+
+### Added
+
+- **Firefox build.** The extension now ships for Gecko alongside Chromium. `firefox/` holds the
+  platform additions only — a manifest with `browser_specific_settings` (`better-reanime@cyhirae.dev`,
+  Firefox 140+, `data_collection_permissions: none`, `gecko_android` 142) and `themes/firefox.css`,
+  the Gecko equivalents of the rules Chromium ignores: `scrollbar-color` / `scrollbar-width` derived
+  from each skin's own `--bra-*` palette, and `::-moz-range-thumb` for the player's sliders. Every
+  shared file stays byte-identical between the two builds, so a skin or popup change lands in both.
+- **`tools/build.mjs`.** One command assembles both targets from those sources —
+  `node tools/build.mjs [chrome|firefox|all]` — validates every path the manifest references, and
+  writes `dist/<target>/` plus a deterministic zip (and the `.xpi` twin for Firefox).
+
+### Changed
+
+- **Install docs split by platform.** Chromium loads unpacked from the repository root as before;
+  Firefox builds first, then loads through `about:debugging` (or as a signed build). The settings
+  panel's in-page iframe keeps working on Gecko — the framed `moz-extension:` page keeps its
+  content-script API subset, so `storage` and `runtime.getURL` behave as they do on Chromium.
+
+### Notes
+
+- Verified in Gecko 161 (Floorp 12.21): install, content scripts, framed settings panel with
+  `chrome.storage`, live skin switching, Gecko scrollbar colours, `web_accessible_resources` art,
+  "Site default" restore, the animations switch and the random card against the live API.
+  `web-ext lint`: 0 errors.
+
 ## [1.4.0] — 2026-12-03
 
 ### Added

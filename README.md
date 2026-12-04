@@ -5,7 +5,7 @@
 **A random anime picker and ten selectable skins for [reanime.cz](https://reanime.cz).**
 
 ![Manifest V3](https://img.shields.io/badge/manifest-v3-4c1?style=flat-square)
-![Version](https://img.shields.io/badge/version-1.4.0-4c1?style=flat-square)
+![Version](https://img.shields.io/badge/version-1.5.0-4c1?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
 
 <img src="screenshots/preview-themes.jpg" alt="Nine skins: Christmas, Halloween, Sakura, Summer Matsuri, Momiji, Hatsumode, Neon District, Ink &amp; Halftone, Pastoral Dusk" width="100%">
@@ -82,7 +82,11 @@ writes. Halloween is listed with the official set; the skin itself is this repos
 
 ## Install
 
-Not on the Chrome Web Store — load it unpacked:
+Not on any store — load it unpacked. The repository root is the Chromium
+extension; the Firefox build is generated from the same sources (see
+[Firefox](#firefox-and-forks-floorp-zen-librewolf)).
+
+### Chromium (Chrome, Edge, Brave, Vivaldi)
 
 1. Clone or download this repository.
 2. Open `chrome://extensions` (or `edge://extensions`).
@@ -90,8 +94,26 @@ Not on the Chrome Web Store — load it unpacked:
 4. **Load unpacked** → pick this repository's root folder (the one with `manifest.json`).
 5. Reload reanime.cz.
 
+### Firefox (and forks: Floorp, Zen, LibreWolf)
+
+Firefox needs its own manifest (`browser_specific_settings`, no Chromium-only
+keys), so build the Firefox folder/zip first:
+
+```bash
+node tools/build.mjs firefox      # writes dist/firefox/ and dist/better-reanime-firefox-<version>.zip
+```
+
+Then either:
+
+- **Temporary** — open `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on…**
+  → pick `dist/firefox/manifest.json` (or the zip). Gone on restart.
+- **Permanent (unbranded builds)** — `about:config` →
+  `xpinstall.signatures.required = false`, then `about:addons` → gear → **Install Add-on From File** → the zip.
+  Regular Firefox/Floorp releases refuse unsigned add-ons; there, `about:debugging` per session is the way in.
+
 Picking a theme applies instantly, no reload needed. The choice is stored in
-`chrome.storage.local` and survives restarts.
+`storage.local` (Chromium `chrome.storage`, Gecko `browser.storage`) and
+survives restarts.
 
 ---
 
@@ -113,6 +135,8 @@ themes/img/             sprites and motifs (snow, frost, bats, petals, blossoms,
 popup.html / popup.js   settings, theme lists, autosave
 random.js / random.css  header buttons, preview card, history panel
 harness.html            local preview harness (see below)
+tools/build.mjs         assembles dist/chrome and dist/firefox (+ zips) from these sources
+firefox/                Gecko-only additions: manifest.json, themes/firefox.css
 ```
 
 **One registry.** `lib/theme.js` holds a label, a one-line note, a group and eleven colour tokens
