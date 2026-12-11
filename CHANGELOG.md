@@ -6,6 +6,37 @@ All notable changes to this project. Format follows
 
 ## [Unreleased]
 
+## [1.6.0] — 2026-12-11
+
+### Added
+
+- **Episode queue.** Every poster card (browse grids, Continue Watching, related series) and every
+  row of the site's search window gets a queue button that opens an episode picker: sub/dub, all,
+  first 12, a from–to range, or hand-picked episodes with filler/recap badges and per-language
+  playability. The queue has its own header button with a remaining-count badge, a panel with
+  reorder/remove/clear, and **Play queue**.
+- **Queue playback.** While a run is active the site's own Auto Next is switched off (the previous
+  value is remembered in `chrome.storage` and restored on stop/finish, including after a tab is
+  closed mid-run). `themes/player.js` reports the end of an episode from inside the flixcloud frame,
+  so the queue — not the site — chooses the next episode, across different shows.
+- **`lib/features.js`.** One registry for the 1.6.0 feature switches, rendered as the popup's
+  **Extras** tab; content scripts read the same store, so a switch applies live.
+- **Dice extras** (on by default): genre rolls with per-genre rerolls on the random card, airing-only
+  rolls, hidden-gems ranking, episode-length budget, dub preference, keep/ban lists with a
+  keep-list-only mode, a mainstream↔deep-cut weighting slider, and copy-pick.
+- **Skins/page extras** (off by default): seasonal auto theme, a night-dim slider, blurred 18+
+  covers with a cached per-title rating lookup, a compact grid, and a generated **Palette** skin
+  built from two colours.
+- `tests/queue.test.js` — model tests for cleaning, dedupe, cap, cursor, URL building and watch-page
+  parsing, run against the shipped `queue.js` in a vm.
+
+### Changed
+
+- `tools/build.mjs` packages `queue.js` / `queue.css`; both manifests load `lib/features.js` and the
+  queue for `reanime.cz`, and `themes/extras.css` is injected on demand so the page extras also work
+  on the site's own skins.
+- The harness now mocks the `/api/v1` catalogue, loads the queue and exposes the extras switches.
+
 ## [1.5.0] — 2026-12-04
 
 ### Added

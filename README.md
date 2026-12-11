@@ -5,7 +5,7 @@
 **A random anime picker and ten selectable skins for [reanime.cz](https://reanime.cz).**
 
 ![Manifest V3](https://img.shields.io/badge/manifest-v3-4c1?style=flat-square)
-![Version](https://img.shields.io/badge/version-1.5.0-4c1?style=flat-square)
+![Version](https://img.shields.io/badge/version-1.6.0-4c1?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
 
 <img src="screenshots/preview-themes.jpg" alt="Nine skins: Christmas, Halloween, Sakura, Summer Matsuri, Momiji, Hatsumode, Neon District, Ink &amp; Halftone, Pastoral Dusk" width="100%">
@@ -16,7 +16,7 @@
 
 ## What it does
 
-Two features, one extension:
+Three features, one extension:
 
 ### 🎲 Random picker
 
@@ -58,6 +58,51 @@ The site paints those pages with hardcoded near-blacks and shadcn tokens that ig
 The popup keeps them in two lists: skins **reanime.cz ships itself**, and the ones this extension
 writes. Halloween is listed with the official set; the skin itself is this repository's own artwork
 (see [THIRD-PARTY.md](THIRD-PARTY.md)).
+
+### ⏭ Episode queue
+
+A queue of episodes that plays across shows, so a night's watching is one click from the first episode.
+
+- **Add from anywhere** — every poster card (browse grids, Continue Watching, related series) and
+  every row of the site's search window has a queue button. It opens the episode picker: sub/dub,
+  **All**, **First 12**, a **from–to range**, or tick individual episodes (filler/recap badges, and
+  rows the chosen language cannot play are disabled). Movies add a single item.
+- **Its own header button** — sits with the dice, history and gear. The badge counts what is left;
+  the panel lists the queue in play order with move up/down, remove, clear, and **Play queue**.
+- **It follows the queue, not the site** — while a run is active the extension switches the site's
+  own **Auto Next** off (remembering what it was) and restores it when the queue stops, finishes, or
+  the tab is closed mid-run. Episode ends are reported by our script inside the flixcloud player
+  frame, so the queue decides what plays next even across different shows.
+- **Search while it plays** — the queue button works inside the search modal, so episodes can be
+  added while an episode is already playing.
+
+### ✨ Extras
+
+Optional behaviour, each with its own switch in the popup's **Extras** tab. With every switch off the
+extension behaves exactly like 1.5.0.
+
+**Dice & discovery** (on by default — they are extra options in the picker)
+
+| Extras | What it adds |
+| --- | --- |
+| **Genre rolls** | Pick genres in the popup; the dice stays inside them. The random card also rerolls from any of its genre chips. |
+| **Airing only** | Roll only titles the site is still releasing. |
+| **Hidden gems** | Prefer highly rated titles with low popularity — what the trending rail never shows. |
+| **Runtime budget** | Episode length ceiling: 25, 45 or 60 minutes. |
+| **Dub preference** | Only titles with a dub, opened on the dub track. |
+| **Keep / ban lists** | ★ keeps a pick, ✕ bans it from the dice for good. The picker can roll only your keep list. |
+| **Popular ↔ deep cut** | A slider weighting the dice between the mainstream and obscure, well-rated titles. |
+| **Share a pick** | Copies `Title (year, ★8.4) — link` to the clipboard. |
+
+**Skins & page** (off by default — they change what the site looks like)
+
+| Extras | What it adds |
+| --- | --- |
+| **Seasonal auto theme** | Switches the skin by date: October Halloween, December Christmas, April Sakura, August Matsuri, November Momiji. "Site default" is never overridden. |
+| **Night dim** | One slider dimming every skin for late-night browsing; the watch page keeps its picture bright. |
+| **Blur 18+ covers** | Adult covers stay blurred until hover. Ratings are fetched once per title and cached. |
+| **Compact grid** | More posters per row on browsing pages. |
+| **Custom palette skin** | A generated skin from two colours, listed as **Palette** in the theme picker. |
 
 <table>
 <tr>
@@ -128,12 +173,15 @@ themes/pages.css        shared page surfaces (search, schedule, community, news,
 themes/fx.css           shared particle engine (tiling fall / rise / drift)
 themes/logo.css         shared header-logo chrome: hover layer, crossfade, lift
 themes/player.css       cross-origin flixcloud ArtPlayer skin
-themes/player.js        carries the stored theme into the player iframe
+themes/player.js        carries the stored theme into the player iframe, reports episode end
+themes/extras.css       night dim, compact grid and 18+ cover blur (any theme)
 themes/<id>.css         one self-contained skin per theme
 themes/img/             sprites and motifs (snow, frost, bats, petals, blossoms, maple,
                         hanabi, koban, manga burst, clouds, soot, vine, logos)
-popup.html / popup.js   settings, theme lists, autosave
-random.js / random.css  header buttons, preview card, history panel
+popup.html / popup.js   settings, theme lists, feature switches, autosave
+random.js / random.css  header buttons, preview card, history panel, dice extras
+queue.js / queue.css    episode queue: card buttons, picker, panel, auto-next bridge
+lib/features.js         the 1.6.0 feature switches (one registry for popup + scripts)
 harness.html            local preview harness (see below)
 tools/build.mjs         assembles dist/chrome and dist/firefox (+ zips) from these sources
 firefox/                Gecko-only additions: manifest.json, themes/firefox.css
@@ -216,7 +264,9 @@ The popup picks the new theme up automatically — it builds its lists from the 
 ## Preview harness
 
 The site is behind a login, so the repository ships a harness that dresses a page as the browsing
-grid and runs the real `lib/theme.js` + `themes/apply.js` against it (chrome APIs stubbed):
+grid and runs the real `lib/theme.js`, `lib/features.js`, `themes/apply.js` and `queue.js` against it
+(chrome APIs stubbed, the `/api/v1` catalogue mocked). The bottom-right bar flips the 1.6.0 extras,
+including the generated palette:
 
 ```bash
 python -m http.server 8790 --bind 127.0.0.1
@@ -224,8 +274,10 @@ python -m http.server 8790 --bind 127.0.0.1
 ```
 
 Swap `?theme=` for any id: `default`, `xmas`, `halloween`, `sakura`, `matsuri`, `momiji`,
-`hatsumode`, `cyberpunk`, `manga`, `ghibli`. Add `&flip=1` to open the Add to List back face on
-every card. Every screenshot in this README was taken that way.
+`hatsumode`, `cyberpunk`, `manga`, `ghibli`, `custom`. Add `&flip=1` to open the Add to List back
+face on every card. The cards are real `/anime/<id>` routes against the mocked catalogue, so the
+queue buttons, the episode picker and the queue panel can be exercised without a login.
+Every screenshot in this README was taken that way.
 
 ---
 
@@ -241,6 +293,10 @@ every card. Every screenshot in this README was taken that way.
   Windows' *Animation effects* setting is off — that switch drives `prefers-reduced-motion`, and
   having it off used to freeze every skin with no way to tell why. Off removes the particle layers
   and the Christmas snow entirely; the logo accent then changes in one step instead of easing.
+- **The queue borrows one site setting.** Auto Next is reanime.cz's own preference
+  (`localStorage.project_r_prefs`, plus its toolbar button). A running queue switches it off and
+  remembers the old value in the extension's storage, then hands it back when the queue stops,
+  finishes, or on the next visit if the tab was closed mid-run. Nothing else on the site is changed.
 - Matches `reanime.cz` and the provider's player frames on `flixcloud.cc` (plus localhost for the
   harness). The player rule exists only so the watch iframe can wear the skin it was given; it reads
   the same stored theme and nothing else.

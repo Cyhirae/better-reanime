@@ -30,6 +30,8 @@ const SHARED = [
   'popup.js',
   'random.js',
   'random.css',
+  'queue.js',
+  'queue.css',
   'lib',
   'themes',
   'icons/icon16.png',

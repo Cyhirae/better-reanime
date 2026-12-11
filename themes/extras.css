@@ -1,0 +1,52 @@
+/* Better Re:ANIME — page extras (1.6.0)
+ *
+ * Loaded only while one of the skins/page switches is on, and deliberately
+ * separate from themes/base.css: base.css is imported by the unofficial skins,
+ * so it is absent on the site's own themes — while these extras have to work on
+ * every skin, including "Site default".
+ *
+ * The attributes are written by themes/apply.js:
+ *   data-bra-dim          night dim overlay, value kept in --bra-dim
+ *   data-bra-compact      denser poster grid
+ *   data-bra-adultblur    blur covers marked data-bra-adult="1"
+ */
+
+/* ------------------------------------------------------------------- night dim */
+
+html[data-bra-dim] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  background: #000;
+  opacity: var(--bra-dim, 0.2);
+  transition: opacity 0.3s ease;
+}
+
+/* the watch page keeps the picture bright: the applier drops the attribute
+   there, but the rule is belt and braces for the first frame of a navigation */
+html[data-bra-dim]:is([data-bra-watch]) body::after { display: none; }
+
+/* --------------------------------------------------------------- compact grid */
+
+html[data-bra-compact] main :is(.grid, [class*="grid-cols"]) {
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)) !important;
+  gap: 10px !important;
+}
+
+html[data-bra-compact] main :is(.grid, [class*="grid-cols"]) > * {
+  min-width: 0;
+}
+
+/* ----------------------------------------------------------------- adult cover */
+
+html[data-bra-adultblur] a[data-bra-adult="1"] img {
+  filter: blur(12px) saturate(0.75) brightness(0.8);
+  transition: filter 0.25s ease;
+}
+
+html[data-bra-adultblur] a[data-bra-adult="1"]:hover img,
+html[data-bra-adultblur] a[data-bra-adult="1"]:focus-visible img {
+  filter: none;
+}

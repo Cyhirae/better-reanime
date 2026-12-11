@@ -24,11 +24,29 @@
   const HISTORY_MAX = 40;
   const TOTALS_TTL = 6 * 60 * 60 * 1000; // 6h
   const RECENT_MAX = 40;
+  const KEEP_KEY = 'ra_keep_v1';
+  const BAN_KEY = 'ra_ban_v1';
+  const KEEP_MAX = 200;
+  const BAN_MAX = 400;
+
+  /* 1.6.0 extras. lib/features.js is loaded just before this script, and every
+   * extra is gated on its own switch, so "all off" runs the 1.5.0 planner. */
+  const FEAT = window.__braFeatures || null;
+  let features = FEAT ? FEAT.defaults() : null;
+
+  const featOn = (id) => (FEAT && features ? FEAT.isOn(features, id) : false);
+
+  async function loadFeatures() {
+    if (!FEAT) return;
+    try { features = await FEAT.get(); } catch { features = FEAT.defaults(); }
+    try { FEAT.watch((next) => { features = next; }); } catch {}
+  }
 
   /* Picker settings live in lib/theme.js, which the manifest loads first in
    * this content script — the popup's Random tab reads the same tables. */
   const DEFAULTS = window.__bra.DEFAULTS;
   const FORMATS = window.__bra.FORMATS;
+  const GENRES = window.__bra.GENRES || [];
 
   const FORMAT_LABEL = {
     TV: 'TV series',
@@ -82,9 +100,31 @@
     return (item.subbed || 0) > 0 || (item.dubbed || 0) > 0;
   }
 
-  async function getTotals(formats) {
+  /** "24m" / "24 min" / 24 -> 24. Unparseable runs cost nothing. */
+  function durationMinutes(value) {
+    const n = parseInt(String(value == null ? '' : value).replace(/[^\d]/g, ''), 10);
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  function normalizeGenres(list) {
+    const known = new Set(GENRES);
+    return (Array.isArray(list) ? list : []).filter((g) => known.has(g));
+  }
+
+  /* Keep / ban lists hold anime ids. Keep is a shortlist the picker can roll
+   * from; ban is permanent for the dice (the site itself is untouched). */
+  async function toggleId(key, id, max) {
+    const list = (await store.get(key)) || [];
+    const has = list.includes(id);
+    const next = has ? list.filter((x) => x !== id) : [id, ...list].slice(0, max);
+    await store.set(key, next);
+    return { on: !has, list: next };
+  }
+
+  async function getTotals(formats, extra = '') {
+    const cacheKey = extra ? `${TOTALS_KEY}:${extra}` : TOTALS_KEY;
     let cache = null;
-    try { cache = JSON.parse(sessionStorage.getItem(TOTALS_KEY)); } catch {}
+    try { cache = JSON.parse(sessionStorage.getItem(cacheKey)); } catch {}
     const cached = cache && typeof cache.totals === 'object' ? cache.totals : null;
     if (cached && cache.at && Date.now() - cache.at < TOTALS_TTL &&
         formats.every((f) => typeof cached[f] === 'number')) {
@@ -94,7 +134,7 @@
     await Promise.all(formats.map(async (fmt) => {
       if (typeof totals[fmt] === 'number') return;
       try {
-        const d = await getJSON(`${API}/search?q=&format=${fmt}&limit=1`);
+        const d = await getJSON(`${API}/search?q=&format=${fmt}&limit=1${extra}`);
         totals[fmt] = d.total || 0;
       } catch { /* leave the key unset: a failure must not become a 0 for 6h */ }
     }));
@@ -140,8 +180,8 @@
     return { pick, detail };
   }
 
-  async function harvestPool(formats, minScore) {
-    const key = `ra_pool_v1_${minScore}_${formats.join('-')}`;
+  async function harvestPool(formats, minScore, extra = '', keep = null) {
+    const key = `ra_pool_v2_${minScore}_${formats.join('-')}_${extra}`;
     let cached = null;
     try { cached = JSON.parse(sessionStorage.getItem(key)); } catch {}
     if (cached && cached.at && Date.now() - cached.at < POOL_TTL && Array.isArray(cached.items)) {
@@ -160,12 +200,13 @@
     for (let i = 0; i < jobs.length; i += 6) {
       const batch = jobs.slice(i, i + 6);
       const pages = await Promise.all(batch.map(([fmt, off]) =>
-        getJSON(`${API}/search?q=&format=${fmt}&limit=100&offset=${off}`).catch(() => null)));
+        getJSON(`${API}/search?q=&format=${fmt}&limit=100&offset=${off}${extra}`).catch(() => null)));
       pages.forEach((page) => {
         if (!page) return;
         for (const item of page.results || []) {
           if (!isHosted(item)) continue;
           if ((item.average_score || 0) < minScore) continue;
+          if (keep && !keep(item)) continue;
           if (!found.has(item.anime_id)) found.set(item.anime_id, item);
         }
       });
@@ -178,33 +219,108 @@
     return items;
   }
 
-  async function roll(settings) {
+  /* Order a confirmed-hosting pool for the extras. `deepCut` 0 keeps the old
+   * uniform draw; above 0 the ranking mixes rating with obscurity (1 - share of
+   * the pool's most popular title), and a little noise keeps it from being the
+   * same list in the same order every time. Hidden gems is the same idea with
+   * the bias floored, so it always leans obscure. */
+  function rankCandidates(list, { gems = false, deepCut = 0 } = {}) {
+    if (!gems && !deepCut) {
+      const copy = list.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+    const maxPop = Math.max(1, ...list.map((x) => Number(x.popularity) || 0));
+    const bias = Math.min(1, Math.max(gems ? 0.7 : 0, deepCut / 100));
+    const scored = list.map((x) => {
+      const pop = (Number(x.popularity) || 0) / maxPop;
+      const score = (Number(x.average_score) || 0) / 100;
+      const mix = score * (1 - bias) + (1 - pop) * bias;
+      return { x, mix, noise: Math.random() * 0.05 };
+    });
+    scored.sort((a, b) => (b.mix + b.noise) - (a.mix + a.noise));
+    return scored.map((s) => s.x);
+  }
+
+  async function roll(settings, opts = {}) {
     const formats = FORMATS.filter(([key]) => settings[key]).map(([, fmt]) => fmt);
     if (!formats.length) formats.push('TV');
 
-    const totals = await getTotals(formats);
-    const recent = settings.avoidRecent ? ((await store.get(RECENT_KEY)) || []) : [];
     const minScore = Number(settings.minScore) || 0;
+    const recent = settings.avoidRecent ? ((await store.get(RECENT_KEY)) || []) : [];
+    const bans = featOn('banKeep') ? ((await store.get(BAN_KEY)) || []) : [];
+    const keeps = featOn('banKeep') ? ((await store.get(KEEP_KEY)) || []) : [];
+
+    const genres = featOn('genreRoll')
+      ? (opts.genre ? [opts.genre] : normalizeGenres(settings.genres))
+      : [];
+    const airing = featOn('airingOnly') && !!settings.airingOnly;
+    const preferDub = featOn('preferDub') && !!settings.preferDub;
+    const gems = featOn('hiddenGems') && !!settings.hiddenGems;
+    const maxMinutes = featOn('runtimeBudget') ? Math.max(0, Number(settings.maxMinutes) || 0) : 0;
+    const deepCut = featOn('deepCut') && features ? Math.max(0, Math.min(100, Number(features.deepCut) || 0)) : 0;
+    const keepOnly = featOn('banKeep') && !!settings.keepOnly;
+
     const floor = minScore ? ` rated ${(minScore / 10).toFixed(1)}+` : '';
     const what = formats.map((f) => FORMAT_LABEL[f] || f).join(' / ');
-    const noMatch = () => new Error(`No playable ${what}${floor} found. Roll again, or lower the minimum rating in the extension settings.`);
+    const inGenres = genres.length ? ` in ${genres.join(' / ')}` : '';
+    const noMatch = () => new Error(`No playable ${what}${floor}${inGenres} found. Roll again, or loosen the filters in the extension settings.`);
 
-    if (minScore >= 80) {
-      const pool = await harvestPool(formats, minScore);
-      if (!pool.length) throw noMatch();
-      let candidates = pool.filter((x) => !recent.includes(x.anime_id));
-      if (!candidates.length) candidates = pool.slice();
-      for (let i = candidates.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+    /** One predicate for both planner paths, so they cannot disagree. */
+    const accepts = (x) => {
+      if (!isHosted(x)) return false;
+      if ((x.average_score || 0) < minScore) return false;
+      if (recent.includes(x.anime_id)) return false;
+      if (bans.includes(x.anime_id)) return false;
+      if (airing && x.status !== 'Releasing') return false;
+      if (preferDub && !(Number(x.dubbed) > 0)) return false;
+      if (maxMinutes && durationMinutes(x.duration) > maxMinutes) return false;
+      if (gems && (x.average_score || 0) < 75) return false;
+      return true;
+    };
+
+    /* Keep-list mode: roll only the shortlist, newest first. */
+    if (keepOnly) {
+      const ids = keeps.filter((id) => !bans.includes(id));
+      if (!ids.length) throw new Error('Your keep list is empty. Keep a pick on the random card first, or turn “keep list only” off.');
+      for (const id of ids.slice(0, 20)) {
+        const confirmed = await confirm({ anime_id: id, title: {} }, settings);
+        if (confirmed) return confirmed;
       }
-      for (const candidate of candidates.slice(0, 15)) {
+      throw new Error('Nothing on your keep list is playable right now.');
+    }
+
+    const wantsPool = minScore >= 80 || genres.length || airing || preferDub || maxMinutes || gems || deepCut > 0;
+
+    if (wantsPool) {
+      const baseExtra = [
+        airing ? '&status=Releasing' : '',
+        minScore ? `&min_score=${minScore}` : ''
+      ].join('');
+
+      const pools = genres.length
+        ? await Promise.all(genres.map((g) =>
+            harvestPool(formats, minScore, `&genre=${encodeURIComponent(g)}${baseExtra}`, accepts).catch(() => [])))
+        : [await harvestPool(formats, minScore, baseExtra, accepts)];
+
+      const merged = new Map();
+      for (const pool of pools) for (const item of pool) if (!merged.has(item.anime_id)) merged.set(item.anime_id, item);
+      const list = [...merged.values()];
+      if (!list.length) throw noMatch();
+
+      const ranked = rankCandidates(list, { gems, deepCut });
+      for (const candidate of ranked.slice(0, 18)) {
         const confirmed = await confirm(candidate, settings);
         if (confirmed) return confirmed;
       }
       throw noMatch();
     }
 
+    /* Unchanged 1.5.0 path: one weighted format, one offset page. */
+    const totals = await getTotals(formats);
     let lastError = null;
     for (let attempt = 0; attempt < 12; attempt++) {
       const fmt = weightedFormat(formats, totals);
@@ -222,11 +338,7 @@
         continue;
       }
 
-      const pool = (page.results || []).filter((x) =>
-        isHosted(x) &&
-        !recent.includes(x.anime_id) &&
-        (x.average_score || 0) >= minScore
-      );
+      const pool = (page.results || []).filter(accepts);
       if (!pool.length) continue;
 
       const confirmed = await confirm(pool[Math.floor(Math.random() * pool.length)], settings);
@@ -237,7 +349,7 @@
 
   const FORMAT_BADGE = { TV: 'TV', TV_SHORT: 'TV', MOVIE: 'Movie', OVA: 'OVA', ONA: 'ONA', SPECIAL: 'Special', MUSIC: 'Music' };
 
-  function candidateView(pick, detail) {
+  function candidateView(pick, detail, preferDub = false) {
     const d = detail || {};
     const title = prettyTitle(d.title || pick.title);
     const cover = (d.cover_image && (d.cover_image.large || d.cover_image.extra_large)) ||
@@ -255,7 +367,8 @@
     const subbed = d.subbed ?? pick.subbed ?? 0;
     const dubbed = d.dubbed ?? pick.dubbed ?? 0;
     const episodes = d.episodes_total || pick.episodes || null;
-    const lang = subbed > 0 ? 'sub' : dubbed > 0 ? 'dub' : '';
+    const useDub = preferDub && dubbed > 0;
+    const lang = useDub ? 'dub' : subbed > 0 ? 'sub' : dubbed > 0 ? 'dub' : '';
     const ep = lang === 'sub' ? Number(subbed) : lang === 'dub' ? Number(dubbed) : 0;
     const desc = stripHTML(d.description || '');
     return {
@@ -507,6 +620,21 @@
       font-size: 11px; font-weight: 600; color: rgba(255,255,255,.78);
     }
     .pill.score { color: var(--ra-acc, #8dff2e); border-color: var(--ra-acc, #8dff2e); border-color: color-mix(in oklch, var(--ra-acc, #8dff2e) 45%, transparent); }
+    /* genre chips double as reroll buttons for that genre */
+    .pill-btn {
+      cursor: pointer; background: transparent; font: inherit;
+      transition: color .16s ease, border-color .16s ease, background-color .16s ease;
+    }
+    .pill-btn:hover {
+      color: var(--ra-acc, #8dff2e);
+      border-color: color-mix(in oklch, var(--ra-acc, #8dff2e) 55%, transparent);
+      background: color-mix(in oklch, var(--ra-acc, #8dff2e) 10%, transparent);
+    }
+    .btn[aria-pressed="true"] {
+      color: var(--ra-acc, #8dff2e);
+      border-color: color-mix(in oklch, var(--ra-acc, #8dff2e) 55%, transparent);
+      background: color-mix(in oklch, var(--ra-acc, #8dff2e) 12%, transparent);
+    }
     .desc {
       margin: 0 0 16px; color: rgba(255,255,255,.62); font-size: 13px; line-height: 1.62;
       display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden;
@@ -767,11 +895,26 @@
       if (view.status) meta.push(`<span class="pill">${escapeHTML(view.status)}</span>`);
       if (view.score) meta.push(`<span class="pill score">★ ${view.score.toFixed(1)}</span>`);
       if (view.episodes) meta.push(`<span class="pill">${view.episodes} ep</span>`);
-      if (view.subbed) meta.push(`<span class="pill">SUB ${view.subbed}</span>`);
-      if (view.dubbed) meta.push(`<span class="pill">DUB ${view.dubbed}</span>`);
+      if (view.subbed) meta.push(`<span class="pill">${view.lang === 'dub' ? 'DUB' : 'SUB'} ${view.ep}</span>`);
+      if (view.dubbed && view.lang !== 'dub') meta.push(`<span class="pill">DUB ${view.dubbed}</span>`);
     }
     const genres = view && view.genres.length
-      ? view.genres.map((g) => `<span class="pill">${escapeHTML(g)}</span>`).join('') : '';
+      ? view.genres.map((g) => (featOn('genreRoll')
+          ? `<button class="pill pill-btn" type="button" data-genre="${escapeHTML(g)}" title="Roll another ${escapeHTML(g)}">↻ ${escapeHTML(g)}</button>`
+          : `<span class="pill">${escapeHTML(g)}</span>`)).join('')
+      : '';
+
+    const extras = [];
+    if (view) {
+      if (featOn('banKeep')) {
+        extras.push('<button class="btn" type="button" data-act="keep" aria-pressed="false">★ Keep</button>');
+        extras.push('<button class="btn" type="button" data-act="ban" aria-pressed="false">✕ Ban</button>');
+      }
+      if (featOn('sharePick')) extras.push('<button class="btn" type="button" data-act="share">⧉ Copy</button>');
+      if (window.__raQueue && window.__raQueue.openPicker) {
+        extras.push('<button class="btn" type="button" data-act="queue">＋ Queue</button>');
+      }
+    }
 
     return `
       <div class="card" role="dialog" aria-modal="true" aria-label="Random anime">
@@ -786,6 +929,7 @@
             ${view ? `<a class="btn primary" href="${watchHref(view)}">▶ Watch now</a>
             <a class="btn" href="/anime/${encodeURIComponent(view.id)}">Details</a>` : ''}
             <button class="btn" type="button" data-act="reroll">⟳ Reroll</button>
+            ${extras.join('')}
             <span class="hint">Alt+R · Esc</span>
           </div>
         </div>
@@ -801,8 +945,77 @@
     if (posterImg) posterImg.addEventListener('error', () => posterImg.remove());
     const reroll = overlay.querySelector('[data-act="reroll"]');
     if (reroll) reroll.addEventListener('click', () => triggerRoll(reroll));
+
+    for (const chip of overlay.querySelectorAll('[data-genre]')) {
+      chip.addEventListener('click', () => triggerRoll(chip, { genre: chip.dataset.genre }));
+    }
+
+    if (view) wireCardExtras(view);
+
     const first = overlay.querySelector('a.btn.primary') || reroll;
     if (first) first.focus({ preventScroll: true });
+  }
+
+  /** Keep / ban / share / queue, wired per rendered card. */
+  async function wireCardExtras(view) {
+    const keepBtn = overlay && overlay.querySelector('[data-act="keep"]');
+    const banBtn = overlay && overlay.querySelector('[data-act="ban"]');
+
+    if (keepBtn || banBtn) {
+      const [keeps, bans] = await Promise.all([
+        store.get(KEEP_KEY).then((x) => x || []),
+        store.get(BAN_KEY).then((x) => x || [])
+      ]);
+      if (keepBtn) {
+        const on = keeps.includes(view.id);
+        keepBtn.setAttribute('aria-pressed', String(on));
+        keepBtn.textContent = on ? '★ Kept' : '★ Keep';
+      }
+      if (banBtn) banBtn.setAttribute('aria-pressed', String(bans.includes(view.id)));
+    }
+
+    if (keepBtn) {
+      keepBtn.addEventListener('click', async () => {
+        const res = await toggleId(KEEP_KEY, view.id, KEEP_MAX);
+        keepBtn.setAttribute('aria-pressed', String(res.on));
+        keepBtn.textContent = res.on ? '★ Kept' : '★ Keep';
+      });
+    }
+
+    if (banBtn) {
+      banBtn.addEventListener('click', async () => {
+        const res = await toggleId(BAN_KEY, view.id, BAN_MAX);
+        if (res.on) {
+          toast(`Banned <b>${escapeHTML(view.title)}</b> from the dice.`);
+          triggerRoll();
+        } else {
+          banBtn.setAttribute('aria-pressed', 'false');
+        }
+      });
+    }
+
+    const share = overlay && overlay.querySelector('[data-act="share"]');
+    if (share) {
+      share.addEventListener('click', async () => {
+        const score = view.score ? `, ★${view.score.toFixed(1)}` : '';
+        const year = view.year ? ` (${view.year}${score})` : score ? ` (${score.slice(2)})` : '';
+        const text = `${view.title}${year} — https://reanime.cz/anime/${encodeURIComponent(view.id)}`;
+        try {
+          await navigator.clipboard.writeText(text);
+          share.textContent = '✓ Copied';
+          setTimeout(() => { share.textContent = '⧉ Copy'; }, 1400);
+        } catch {
+          toast(`Copy failed — the pick is: ${escapeHTML(text)}`, 6000);
+        }
+      });
+    }
+
+    const queueBtn = overlay && overlay.querySelector('[data-act="queue"]');
+    if (queueBtn && window.__raQueue && window.__raQueue.openPicker) {
+      queueBtn.addEventListener('click', () => {
+        window.__raQueue.openPicker(view.id, { title: view.title, cover: view.cover });
+      });
+    }
   }
 
   function timeAgo(ts) {
@@ -905,12 +1118,28 @@
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
+  /* Page-level toast for the card's extras (ban / copy feedback). queue.css
+   * carries the .rq-toast look, so both features share one style. */
+  let raToastEl = null;
+  let raToastTimer = null;
+
+  function toast(html, ms = 3200) {
+    if (raToastEl) raToastEl.remove();
+    clearTimeout(raToastTimer);
+    raToastEl = document.createElement('div');
+    raToastEl.className = 'rq-toast';
+    raToastEl.setAttribute('role', 'status');
+    raToastEl.innerHTML = `<span>${html}</span>`;
+    document.documentElement.appendChild(raToastEl);
+    raToastTimer = setTimeout(() => { if (raToastEl) raToastEl.remove(); raToastEl = null; }, ms);
+  }
+
   /* ------------------------------------------------------------------ flow */
 
   let busy = false;
   let rollSeq = 0;
 
-  async function triggerRoll(originEl) {
+  async function triggerRoll(originEl, opts = {}) {
     if (busy) return;
     busy = true;
     const seq = ++rollSeq;
@@ -919,11 +1148,13 @@
     if (originEl && originEl.setAttribute) originEl.setAttribute('disabled', 'disabled');
 
     try {
+      if (!features) await loadFeatures();
       const settings = await getSettings();
+      const preferDub = featOn('preferDub') && !!settings.preferDub;
 
       if (settings.openMode === 'watch') {
-        const { pick, detail } = await roll(settings);
-        const view = candidateView(pick, detail);
+        const { pick, detail } = await roll(settings, opts);
+        const view = candidateView(pick, detail, preferDub);
         await remember(view);
         location.href = watchHref(view);
         return;
@@ -931,11 +1162,11 @@
 
       openOverlay();
       renderLoading();
-      const { pick, detail } = await roll(settings);
+      const { pick, detail } = await roll(settings, opts);
       /* Esc or a backdrop click while it was rolling bumped rollSeq: drop the
        * result instead of popping the card back open on the user. */
       if (seq !== rollSeq) return;
-      const view = candidateView(pick, detail);
+      const view = candidateView(pick, detail, preferDub);
       await remember(view);
       renderCard(view, null);
     } catch (err) {
@@ -956,6 +1187,7 @@
   function boot() {
     mountButton();
     watchHeader();
+    loadFeatures();
 
     BRA.get().then((name) => { currentTheme = name; applyTheme(name); });
     BRA.watch((name) => { currentTheme = name; applyTheme(name); });

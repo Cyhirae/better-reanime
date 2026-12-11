@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Better Re:ANIME",
-  "version": "1.5.0",
-  "description": "Random anime picker (TV, movies, OVA, ONA, specials) plus ten selectable themes for reanime.cz — the site's own skins and eight the extension adds.",
+  "version": "1.6.0",
+  "description": "Random anime picker, an episode queue that plays across shows, and ten selectable themes for reanime.cz — the site's own skins and eight the extension adds.",
   "permissions": [
     "storage"
   ],
@@ -32,10 +32,13 @@
       ],
       "js": [
         "lib/theme.js",
-        "random.js"
+        "lib/features.js",
+        "random.js",
+        "queue.js"
       ],
       "css": [
-        "random.css"
+        "random.css",
+        "queue.css"
       ],
       "run_at": "document_idle",
       "all_frames": false

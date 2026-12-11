@@ -8,11 +8,22 @@
  */
 
 const BRA = window.__bra;
-const { DEFAULTS, FORMATS } = BRA;
+const FEAT = window.__braFeatures;
+const { DEFAULTS, FORMATS, GENRES } = BRA;
 
 const SCORES = [
   [0, 'Any'], [50, '5.0+'], [55, '5.5+'], [60, '6.0+'], [65, '6.5+'],
   [70, '7.0+'], [75, '7.5+'], [80, '8.0+'], [85, '8.5+'], [90, '9.0+']
+];
+
+const RUNTIMES = [[0, 'Any'], [25, '≤25m'], [45, '≤45m'], [60, '≤60m']];
+
+const KEEP_KEY = 'ra_keep_v1';
+const BAN_KEY = 'ra_ban_v1';
+
+const DEEP_LABELS = [
+  [0, 'Balanced'], [30, 'Slightly popular'], [60, 'Half & half'],
+  [90, 'Leaning obscure'], [100, 'Deep cuts']
 ];
 
 const store = {
@@ -32,6 +43,7 @@ const store = {
 let state = { ...DEFAULTS };
 let theme = 'default';
 let anim = 'on';
+let feat = FEAT ? FEAT.defaults() : {};
 
 /* -------------------------------------------------------------------- tabs */
 
@@ -88,8 +100,44 @@ function buildScoreChips() {
   }
 }
 
+function buildGenreChips() {
+  const box = document.getElementById('genres');
+  if (!box) return;
+  box.innerHTML = '';
+  for (const genre of GENRES) {
+    box.appendChild(makeChip(genre, genre, () => {
+      const list = Array.isArray(state.genres) ? state.genres : [];
+      state.genres = list.includes(genre) ? list.filter((g) => g !== genre) : [...list, genre];
+      render();
+      save();
+    }));
+  }
+}
+
+function buildRuntimeChips() {
+  const box = document.getElementById('runtime');
+  if (!box) return;
+  box.innerHTML = '';
+  for (const [value, label] of RUNTIMES) {
+    box.appendChild(makeChip(label, value, () => {
+      state.maxMinutes = Number(value) || 0;
+      render();
+      save();
+    }));
+  }
+}
+
+function deepLabel(value) {
+  let label = DEEP_LABELS[0][1];
+  for (const [threshold, text] of DEEP_LABELS) if (value >= threshold) label = text;
+  return label;
+}
+
 function render() {
   document.querySelectorAll('#filters .chip').forEach((c) => {
+    c.setAttribute('aria-pressed', String(!!state[c.dataset.k]));
+  });
+  document.querySelectorAll('#dice-filters .chip').forEach((c) => {
     c.setAttribute('aria-pressed', String(!!state[c.dataset.k]));
   });
   document.querySelectorAll('#formats .chip').forEach((c) => {
@@ -98,6 +146,17 @@ function render() {
   document.querySelectorAll('#chips .chip').forEach((c) => {
     c.setAttribute('aria-pressed', String(Number(c.dataset.v) === Number(state.minScore)));
   });
+  document.querySelectorAll('#genres .chip').forEach((c) => {
+    c.setAttribute('aria-pressed', String((state.genres || []).includes(c.dataset.v)));
+  });
+  document.querySelectorAll('#runtime .chip').forEach((c) => {
+    c.setAttribute('aria-pressed', String(Number(c.dataset.v) === Number(state.maxMinutes || 0)));
+  });
+  const genreCount = document.getElementById('genre-count');
+  if (genreCount) {
+    const n = (state.genres || []).length;
+    genreCount.textContent = n ? `${n} on` : 'any';
+  }
   document.querySelectorAll('#mode button').forEach((b) => {
     b.setAttribute('aria-pressed', String(b.dataset.v === state.openMode));
   });
@@ -128,7 +187,9 @@ function renderThemes() {
   box.innerHTML = '';
 
   for (const group of BRA.GROUPS) {
-    const ids = BRA.inGroup(group.id);
+    /* the generated palette only exists while its switch is on */
+    let ids = BRA.inGroup(group.id);
+    if (!FEAT || !FEAT.isOn(feat, 'customSkin')) ids = ids.filter((id) => id !== 'custom');
     if (!ids.length) continue;
 
     const panel = document.createElement('section');
@@ -214,17 +275,205 @@ async function setAnim(value) {
   if (BRA) await BRA.setAnim(anim);
 }
 
+/* ------------------------------------------------------------------ extras */
+
+/* Which Random-tab surface a feature owns; hidden when its switch is off. */
+const GATES = {
+  genreRoll: ['#panel-genres'],
+  airingOnly: ['[data-k="airingOnly"]'],
+  preferDub: ['[data-k="preferDub"]'],
+  hiddenGems: ['[data-k="hiddenGems"]'],
+  keepOnly: ['[data-k="keepOnly"]'],
+  runtimeBudget: ['block-runtime'],
+  banKeep: ['#panel-lists']
+};
+
+function setHidden(node, hidden) {
+  if (!node) return;
+  node.hidden = hidden;
+  node.style.display = hidden ? 'none' : '';
+}
+
+function applyFeatureGates() {
+  for (const [id, selectors] of Object.entries(GATES)) {
+    const on = FEAT ? FEAT.isOn(feat, id) : true;
+    for (const sel of selectors) {
+      if (sel === 'block-runtime') {
+        const chips = document.getElementById('runtime');
+        setHidden(chips, !on);
+        setHidden(chips && chips.previousElementSibling, !on);
+      } else if (sel === 'block-deepcut') {
+        const input = document.getElementById('deepcut');
+        const row = input && input.closest('.range-row');
+        setHidden(row, !on);
+        setHidden(row && row.previousElementSibling, !on);
+      } else if (sel.startsWith('#')) {
+        setHidden(document.getElementById(sel.slice(1)), !on);
+      } else {
+        setHidden(document.querySelector(sel), !on);
+      }
+    }
+  }
+
+  /* the discovery panel disappears when none of its rows are visible */
+  const discovery = document.getElementById('panel-discovery');
+  if (discovery) {
+    const visible = [...discovery.querySelectorAll('.chip, .range-row, #runtime')]
+      .some((node) => node && !node.hidden && node.style.display !== 'none');
+    setHidden(discovery, !visible);
+  }
+}
+
+function featureRow(f) {
+  const value = feat[f.id];
+  const row = document.createElement('div');
+  row.className = 'feat-row';
+
+  const name = document.createElement('div');
+  name.className = 'feat-name';
+  name.textContent = f.label;
+
+  const note = document.createElement('div');
+  note.className = 'feat-note';
+  note.textContent = f.note;
+
+  row.append(name, note);
+
+  if (f.type === 'bool') {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'chip wide';
+    chip.dataset.feat = f.id;
+    chip.setAttribute('aria-pressed', String(!!value));
+    chip.innerHTML = `<span>${value ? 'On' : 'Off'}</span><span class="tick">✓</span>`;
+    chip.addEventListener('click', async () => {
+      const next = !feat[f.id];
+      feat = { ...feat, [f.id]: next };
+      if (FEAT) await FEAT.set({ [f.id]: next });
+      chip.setAttribute('aria-pressed', String(next));
+      chip.querySelector('span').textContent = next ? 'On' : 'Off';
+      applyFeatureGates();
+      if (f.id === 'customSkin') { renderThemes(); paintTheme(theme); }
+      status('Saved', 'extras-status');
+    });
+    row.appendChild(chip);
+  } else if (f.type === 'range') {
+    const wrap = document.createElement('div');
+    wrap.className = 'range-row';
+    wrap.style.padding = '2px 0 2px';
+    const head = document.createElement('div');
+    head.className = 'range-head';
+    const label = document.createElement('span');
+    label.textContent = f.id === 'dim' ? (value > 0 ? 'Dimmed' : 'Off') : deepLabel(value);
+    const out = document.createElement('output');
+    out.textContent = String(value);
+    head.append(label, out);
+    const input = document.createElement('input');
+    input.type = 'range';
+    input.min = String(f.min);
+    input.max = String(f.max);
+    input.step = String(f.step);
+    input.value = String(value);
+    input.setAttribute('aria-label', f.label);
+    input.addEventListener('input', () => {
+      const n = Number(input.value);
+      out.textContent = String(n);
+      label.textContent = f.id === 'dim' ? (n > 0 ? 'Dimmed' : 'Off') : deepLabel(n);
+    });
+    input.addEventListener('change', async () => {
+      const n = Number(input.value);
+      feat = { ...feat, [f.id]: n };
+      if (FEAT) await FEAT.set({ [f.id]: n });
+      applyFeatureGates();
+      status('Saved', 'extras-status');
+    });
+    wrap.append(head, input);
+    row.appendChild(wrap);
+  } else if (f.type === 'color') {
+    const wrap = document.createElement('div');
+    wrap.className = 'color-row';
+    wrap.style.padding = '2px 0 2px';
+    const input = document.createElement('input');
+    input.type = 'color';
+    input.value = value;
+    input.setAttribute('aria-label', f.label);
+    const code = document.createElement('code');
+    code.textContent = value;
+    input.addEventListener('input', () => { code.textContent = input.value; });
+    input.addEventListener('change', async () => {
+      feat = { ...feat, [f.id]: input.value };
+      if (FEAT) await FEAT.set({ [f.id]: input.value });
+      status('Saved', 'extras-status');
+    });
+    wrap.append(input, code);
+    row.appendChild(wrap);
+  }
+
+  return row;
+}
+
+function renderExtras() {
+  const box = document.getElementById('extras');
+  if (!box || !FEAT) return;
+  box.innerHTML = '';
+
+  for (const group of FEAT.GROUPS) {
+    const items = FEAT.FEATURES.filter((f) => f.group === group.id);
+    if (!items.length) continue;
+    const panel = document.createElement('section');
+    panel.className = 'panel';
+    const label = document.createElement('div');
+    label.className = 'p-lbl';
+    label.innerHTML = `${group.label}<span class="n">${items.length}</span>`;
+    panel.appendChild(label);
+    for (const f of items) panel.appendChild(featureRow(f));
+    const note = document.createElement('p');
+    note.className = 'theme-note';
+    note.textContent = group.note;
+    panel.appendChild(note);
+    box.appendChild(panel);
+  }
+}
+
+async function reloadFeatures() {
+  if (!FEAT) return;
+  feat = await FEAT.get();
+  const input = document.getElementById('deepcut');
+  if (input) {
+    input.value = String(feat.deepCut);
+    const out = document.getElementById('deepcut-out');
+    if (out) out.textContent = String(feat.deepCut);
+    const lbl = document.getElementById('deepcut-lbl');
+    if (lbl) lbl.textContent = deepLabel(Number(feat.deepCut));
+  }
+  applyFeatureGates();
+}
+
+/* -------------------------------------------------------------- keep / ban */
+
+async function paintLists() {
+  const [keeps, bans] = await Promise.all([
+    store.get(KEEP_KEY).then((x) => x || []),
+    store.get(BAN_KEY).then((x) => x || [])
+  ]);
+  const k = document.getElementById('keep-count');
+  const b = document.getElementById('ban-count');
+  if (k) k.textContent = String(keeps.length);
+  if (b) b.textContent = String(bans.length);
+}
+
 /* ------------------------------------------------------------------ status */
 
 let statusTimer = null;
-function status(text) {
-  const el = document.getElementById('status');
+function status(text, id = 'status') {
+  const el = document.getElementById(id);
+  if (!el) return;
   el.textContent = text;
   el.classList.add('on');
   clearTimeout(statusTimer);
   statusTimer = setTimeout(() => {
     el.classList.remove('on');
-    el.textContent = 'Autosave';
+    el.textContent = id === 'status' ? 'Autosave' : 'Saved as you change';
   }, 1500);
 }
 
@@ -246,13 +495,43 @@ function wire() {
     btn.addEventListener('click', () => selectTab(btn.dataset.tab));
   });
 
-  document.querySelectorAll('#filters .chip').forEach((btn) => {
+  document.querySelectorAll('#filters .chip, #dice-filters .chip').forEach((btn) => {
     btn.addEventListener('click', () => {
       const k = btn.dataset.k;
       state[k] = !state[k];
       render();
       save();
     });
+  });
+
+  const deepInput = document.getElementById('deepcut');
+  if (deepInput) {
+    deepInput.addEventListener('input', () => {
+      const n = Number(deepInput.value);
+      const out = document.getElementById('deepcut-out');
+      if (out) out.textContent = String(n);
+      const lbl = document.getElementById('deepcut-lbl');
+      if (lbl) lbl.textContent = deepLabel(n);
+    });
+    deepInput.addEventListener('change', async () => {
+      const n = Number(deepInput.value);
+      feat = { ...feat, deepCut: n };
+      if (FEAT) await FEAT.set({ deepCut: n });
+      status('Saved');
+    });
+  }
+
+  const clearKeep = document.getElementById('clear-keep');
+  if (clearKeep) clearKeep.addEventListener('click', async () => {
+    await store.remove(KEEP_KEY);
+    await paintLists();
+    status('Keep list cleared');
+  });
+  const clearBan = document.getElementById('clear-ban');
+  if (clearBan) clearBan.addEventListener('click', async () => {
+    await store.remove(BAN_KEY);
+    await paintLists();
+    status('Ban list cleared');
   });
 
   document.querySelectorAll('#mode button').forEach((btn) => {
@@ -281,13 +560,26 @@ function wire() {
 (async function boot() {
   buildFormatChips();
   buildScoreChips();
+  buildGenreChips();
+  buildRuntimeChips();
   wire();
 
   const saved = await store.get('settings');
   state = { ...DEFAULTS, ...(saved || {}) };
   if (!SCORES.some(([v]) => Number(v) === Number(state.minScore))) state.minScore = 0;
   if (!FORMATS.some(([k]) => state[k])) state.tv = true;
+  if (!Array.isArray(state.genres)) state.genres = [];
+  state.genres = state.genres.filter((g) => GENRES.includes(g));
+  if (!RUNTIMES.some(([v]) => Number(v) === Number(state.maxMinutes))) state.maxMinutes = 0;
   render();
+
+  if (FEAT) {
+    feat = await FEAT.get();
+    renderExtras();
+    await reloadFeatures();
+    try { FEAT.watch((next) => { feat = next; reloadFeatures(); }); } catch {}
+  }
+  await paintLists();
 
   let stored = 'default';
   try { stored = BRA ? await BRA.get() : 'default'; } catch {}

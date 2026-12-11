@@ -43,8 +43,40 @@
   const ANIM_ATTR = 'data-bra-anim';
   const OUR_CLASSES = ['xmas', 'xmas-arrive', 'xmas-swap', 'xf-caps'];
 
-  let theme = 'default';
+  /* 1.6.0 extras. lib/features.js runs before this script in the manifest, so
+   * the switches are already registered; they only change how the site is
+   * dressed, never which theme is stored. */
+  const FEAT = window.__braFeatures || null;
+  let features = FEAT ? FEAT.defaults() : null;
+  const featOn = (id) => !!(FEAT && features && FEAT.isOn(features, id));
+
+  const EXTRAS_CSS_ID = 'bra-extras-css';
+  const CUSTOM_CSS_ID = 'bra-custom-css';
+  const ADULT_CACHE_KEY = 'bra_adult_v1';
+
+  let theme = 'default';      // resolved (the seasonal switch can override)
+  let rawTheme = 'default';   // what the user picked
   let anim = 'on';
+
+  /* The seasonal pick: a stored theme is only lent to the calendar when the
+   * switch is on. "Site default" is never overridden — that choice means "do
+   * not skin the site". */
+  function seasonalTheme() {
+    const month = new Date().getMonth() + 1;
+    if (month === 10) return 'halloween';
+    if (month === 12) return 'xmas';
+    if (month === 4) return 'sakura';
+    if (month === 8) return 'matsuri';
+    if (month === 11) return 'momiji';
+    return '';
+  }
+
+  function resolveTheme(stored) {
+    const base = BRA.normalize(stored);
+    if (!featOn('autoTheme')) return base;
+    if (base === 'default') return base;
+    return BRA.normalize(seasonalTheme() || base);
+  }
 
   /* ------------------------------------------------------------------ markup */
 
@@ -519,6 +551,189 @@
     });
   }
 
+  /* ---------------------------------------------------------------- extras */
+
+  /* data-bra-dim / data-bra-compact / data-bra-adultblur and the generated
+   * palette skin. These apply on every theme, including "Site default", so the
+   * shared rules live in themes/extras.css (loaded on demand) rather than in
+   * themes/base.css, which only the unofficial skins import. */
+
+  function ensureExtrasCss(on) {
+    const have = document.getElementById(EXTRAS_CSS_ID);
+    if (!on) { if (have) have.remove(); return; }
+    if (have) return;
+    const link = document.createElement('link');
+    link.id = EXTRAS_CSS_ID;
+    link.rel = 'stylesheet';
+    link.href = chrome.runtime.getURL('themes/extras.css');
+    (document.head || document.documentElement).appendChild(link);
+  }
+
+  /* The generated "Palette" skin: the site's own design, recoloured from the
+   * two colours in the Extras tab. Written as one style element so a colour
+   * change lands without a reload; no per-skin stylesheet to package. */
+  function paintCustomPalette() {
+    const root = document.documentElement;
+    if (!root) return;
+    let style = document.getElementById(CUSTOM_CSS_ID);
+
+    if (theme !== 'custom') { if (style) style.remove(); return; }
+
+    const on = featOn('customSkin');
+    const acc = on && features ? features.customAccent : '#8dff2e';
+    const bg = on && features ? features.customBg : '#0b0d0b';
+    root.style.setProperty('--bra-custom-acc', acc);
+    root.style.setProperty('--bra-custom-bg', bg);
+
+    if (!style) {
+      style = document.createElement('style');
+      style.id = CUSTOM_CSS_ID;
+      (document.head || root).appendChild(style);
+    }
+    if (style.dataset.painted === `${acc}|${bg}`) return;
+    style.dataset.painted = `${acc}|${bg}`;
+
+    style.textContent = `
+      html[data-bra-theme="custom"]:root {
+        --background: var(--bra-custom-bg);
+        --card: color-mix(in srgb, var(--bra-custom-bg) 84%, #fff);
+        --border: color-mix(in srgb, var(--bra-custom-acc) 18%, var(--bra-custom-bg));
+        --primary: var(--bra-custom-acc);
+        --primary-foreground: #05100a;
+        --ring: var(--bra-custom-acc);
+      }
+      html[data-bra-theme="custom"] { background-color: var(--bra-custom-bg); }
+      html[data-bra-theme="custom"] :is(button, a, div)[class*="bg-primary"] {
+        background-color: var(--bra-custom-acc) !important;
+        color: #05100a !important;
+      }
+      html[data-bra-theme="custom"] .header-cta,
+      html[data-bra-theme="custom"] button.header-cta {
+        background: var(--bra-custom-acc) !important;
+        color: #05100a !important;
+      }
+      html[data-bra-theme="custom"].header-cta:hover { filter: brightness(1.08); }
+      html[data-bra-theme="custom"] .h-6.w-1.rounded-full.bg-primary { background-color: var(--bra-custom-acc) !important; }
+      html[data-bra-theme="custom"] ::selection {
+        background: var(--bra-custom-acc);
+        color: #05100a;
+      }
+      html[data-bra-theme="custom"]::-webkit-scrollbar { width: 10px; }
+      html[data-bra-theme="custom"]::-webkit-scrollbar-track { background: color-mix(in srgb, var(--bra-custom-bg) 70%, #000); }
+      html[data-bra-theme="custom"]::-webkit-scrollbar-thumb {
+        background: color-mix(in srgb, var(--bra-custom-acc) 45%, #333);
+        border-radius: 6px;
+      }
+      html[data-bra-theme="custom"] a.group > div[class*="aspect-"] > div[class*="overflow-hidden"]:after {
+        content: "";
+        position: absolute; inset: 0; pointer-events: none;
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bra-custom-acc) 35%, transparent);
+        opacity: 0; transition: opacity .2s ease;
+      }
+      html[data-bra-theme="custom"] a.group:hover > div[class*="aspect-"] > div[class*="overflow-hidden"]:after { opacity: 1; }
+    `;
+  }
+
+  /* 18+ covers: the rating lives on the detail endpoint, so it is fetched once
+   * per title and cached for the session. Only the cards on screen are asked
+   * for, four at a time, and a failed lookup counts as "not adult" so a broken
+   * request cannot blur the whole grid. */
+  let adultMap = null;
+  let adultBusy = false;
+
+  function adultCache() {
+    if (adultMap) return adultMap;
+    adultMap = {};
+    try { adultMap = JSON.parse(sessionStorage.getItem(ADULT_CACHE_KEY)) || {}; } catch { adultMap = {}; }
+    return adultMap;
+  }
+
+  function saveAdultCache() {
+    try { sessionStorage.setItem(ADULT_CACHE_KEY, JSON.stringify(adultMap || {})); } catch {}
+  }
+
+  function cardAnimeId(anchor) {
+    const m = /\/anime\/([^/?#]+)/.exec(anchor.getAttribute('href') || '');
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+
+  function markAdultCards() {
+    const map = adultCache();
+    for (const anchor of document.querySelectorAll('a[href*="/anime/"]')) {
+      if (!anchor.querySelector('img')) continue;
+      const id = cardAnimeId(anchor);
+      if (!id) continue;
+      if (map[id] === true) anchor.setAttribute('data-bra-adult', '1');
+      else if (map[id] === false) anchor.removeAttribute('data-bra-adult');
+    }
+  }
+
+  function scanAdultCards() {
+    if (adultBusy) return;
+    const map = adultCache();
+    const ids = [];
+    for (const anchor of document.querySelectorAll('a[href*="/anime/"]')) {
+      if (!anchor.querySelector('img')) continue;
+      const id = cardAnimeId(anchor);
+      if (!id || id in map || ids.includes(id)) continue;
+      ids.push(id);
+      if (ids.length >= 24) break;
+    }
+    if (!ids.length) return;
+
+    adultBusy = true;
+    (async () => {
+      while (ids.length) {
+        const batch = ids.splice(0, 4);
+        await Promise.all(batch.map(async (id) => {
+          try {
+            const res = await fetch(`/api/v1/anime/${encodeURIComponent(id)}`, {
+              credentials: 'include', headers: { accept: 'application/json' }
+            });
+            const detail = await res.json();
+            map[id] = !!detail.is_adult;
+          } catch { map[id] = false; }
+        }));
+        markAdultCards();
+      }
+      saveAdultCache();
+      adultBusy = false;
+    })();
+  }
+
+  function applyExtras() {
+    const root = document.documentElement;
+    if (!root) return;
+
+    const watchPage = /^\/watch\//.test(location.pathname);
+    if (watchPage) root.setAttribute('data-bra-watch', '');
+    else root.removeAttribute('data-bra-watch');
+
+    const dim = featOn('dim') ? Math.min(60, Math.max(0, Number(features.dim) || 0)) : 0;
+    if (dim > 0 && !watchPage) {
+      root.style.setProperty('--bra-dim', String(dim / 100));
+      root.setAttribute('data-bra-dim', 'on');
+    } else {
+      root.style.removeProperty('--bra-dim');
+      root.removeAttribute('data-bra-dim');
+    }
+
+    if (featOn('compactGrid')) root.setAttribute('data-bra-compact', 'on');
+    else root.removeAttribute('data-bra-compact');
+
+    const blur = featOn('blurAdult');
+    if (blur) {
+      root.setAttribute('data-bra-adultblur', 'on');
+      markAdultCards();
+      scanAdultCards();
+    } else {
+      root.removeAttribute('data-bra-adultblur');
+    }
+
+    ensureExtrasCss(dim > 0 && !watchPage || featOn('compactGrid') || blur);
+    paintCustomPalette();
+  }
+
   /* ------------------------------------------------------------------- paint */
 
   /* Idempotent: safe to call once a second from the enforcement timer. */
@@ -529,6 +744,22 @@
     // re-assert the switch too: an SPA that rewrites <html> on navigation must
     // not silently drop it back to whatever the CSS defaults to
     if (root.getAttribute(ANIM_ATTR) !== anim) root.setAttribute(ANIM_ATTR, anim);
+
+    if (theme === 'custom') {
+      /* generated palette: no stylesheet to load, the style element is built
+       * from the two colours and the site's own tokens. The attribute matters:
+       * every generated rule is scoped to html[data-bra-theme="custom"]. */
+      if (root.classList.contains('xmas')) stripXmasClasses();
+      if (root.hasAttribute('data-xmas-style')) root.removeAttribute('data-xmas-style');
+      if (root.getAttribute('data-bra-theme') !== 'custom') root.setAttribute('data-bra-theme', 'custom');
+      const staleLink = document.getElementById(LINK_ID);
+      if (staleLink) staleLink.remove();
+      paintCustomPalette();
+      syncLogo(theme);
+      syncFooterLogo(theme);
+      applyExtras();
+      return;
+    }
 
     if (theme === 'xmas') {
       dropLogoTint();
@@ -555,12 +786,14 @@
     ensureFx(FX[theme]);
     syncLogo(theme);
     syncFooterLogo(theme);
+    applyExtras();
   }
 
   /* ------------------------------------------------------------------- apply */
 
   function apply(next) {
-    theme = BRA.normalize(next);
+    rawTheme = next;
+    theme = resolveTheme(next);
     const root = document.documentElement;
     if (!root) return;
 
@@ -588,6 +821,7 @@
       // the SPA rewrote <html class> on the next navigation.
       if (!siteWantsXmas()) stripXmasClasses();
       restoreSiteTheme();
+      applyExtras();
       return;
     }
 
@@ -635,15 +869,28 @@
     apply(cached);
     theme = cached;
 
-    BRA.get().then((stored) => { if (stored !== theme) apply(stored); });
+    BRA.get().then((stored) => { if (stored !== rawTheme) apply(stored); });
     BRA.watch((next) => apply(next));
+
+    /* The seasonal switch, dim, compact grid and the cover blur are read from
+     * their own storage object; re-applying the theme re-reads them, so a
+     * switch flipped in the popup lands without a reload. */
+    if (FEAT) {
+      FEAT.get().then((next) => { features = next; apply(rawTheme); }).catch(() => {});
+      FEAT.watch((next) => { features = next; apply(rawTheme); });
+    } else {
+      applyExtras();
+    }
 
     BRA.getAnim().then((stored) => { if (stored !== anim) applyAnim(stored); });
     BRA.watchAnim((next) => applyAnim(next));
 
     // The header (and its logo) is re-created on client-side navigation; cheap
     // enough to re-assert once a second instead of observing the whole tree.
-    setInterval(() => { if (theme !== 'default') paint(); }, 1500);
+    setInterval(() => {
+      if (theme !== 'default') paint();
+      else applyExtras();   // dim / compact / blur also work on "Site default"
+    }, 1500);
 
     // A document_start run has no <body> yet, so the logo filters (which must
     // live in the document) are skipped by that first paint. Land them as soon

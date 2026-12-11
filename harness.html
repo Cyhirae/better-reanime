@@ -256,7 +256,7 @@
     <h1>This season <span>48 titles · updated hourly</span></h1>
     <p class="lead">A harness page dressed as the site's browsing grid. Anime cards with watchlist, score and sub/dub badges, their Add to List flip, the Continue Watching row, the loader and the header chrome are the surfaces a theme actually touches.</p>
 
-    <div class="row" id="row"></div>
+    <div class="row grid grid-cols-4" id="row"></div>
 
     <section class="cw-section" id="cw">
       <div class="cw-head">
@@ -308,6 +308,17 @@
     for (const fn of watchers) fn(changes, area);
   };
 
+  /* Keys the harness cares about are mirrored in `store`; theme and animations
+   * keep their localStorage copies so the switcher and ?theme= still work.
+   * Everything else — the feature switches, the queue, picker settings — is a
+   * plain map so the real content scripts run unmodified. */
+  const store = new Map();
+  const read = (k) => {
+    if (k === 'animations') return window.__harnessAnim;
+    if (k === 'theme') return window.__harnessTheme;
+    return store.get(k);
+  };
+
   window.chrome = {
     runtime: { getURL: (p) => p },
     storage: {
@@ -315,21 +326,96 @@
         get(keys, cb) {
           const out = {};
           (keys || []).forEach((k) => {
-            /* the registry reads by key: 'theme' picks the skin, 'animations'
-               the motion switch, anything else is harmless */
-            out[k] = k === 'animations' ? window.__harnessAnim : window.__harnessTheme;
+            const v = read(k);
+            if (typeof v !== 'undefined') out[k] = v;
           });
           setTimeout(() => cb(out), 0);
         },
         set(obj, cb) {
-          if (obj && obj.theme) { window.__harnessTheme = obj.theme; localStorage.setItem('bra_harness_theme', obj.theme); }
-          if (obj && obj.animations) { window.__harnessAnim = obj.animations; localStorage.setItem('bra_harness_anim', obj.animations); }
+          const changes = {};
+          for (const [k, v] of Object.entries(obj || {})) {
+            if (k === 'theme') { window.__harnessTheme = v; localStorage.setItem('bra_harness_theme', v); }
+            else if (k === 'animations') { window.__harnessAnim = v; localStorage.setItem('bra_harness_anim', v); }
+            else store.set(k, v);
+            changes[k] = { oldValue: read(k), newValue: v };
+          }
+          setTimeout(() => window.__braFire(changes, 'local'), 0);
           cb && cb();
         },
-        remove(k, cb) { cb && cb(); }
+        remove(k, cb) { store.delete(k); cb && cb(); }
       },
       onChanged: { addListener(fn) { watchers.push(fn); } }
     }
+  };
+
+  /* ---- /api/v1 stand-in: enough catalogue for the queue picker and the dice.
+   * Real endpoint shapes (verified against reanime.cz, Dec 2026) so the
+   * content scripts see what they see in production. */
+  const MOCK_TITLES = ['Frieren: Beyond Journey’s End', 'Vinland Saga', 'Dandadan', 'Mushishi', 'Cyberpunk: Edgerunners', 'Cowboy Bebop', 'Aria the Animation', 'Berserk'];
+  const MOCK = Array.from({ length: 8 }, (_, i) => ({
+    anime_id: 'demo-' + i,
+    title: { english: MOCK_TITLES[i], romaji: MOCK_TITLES[i], native: '' },
+    format: i === 2 ? 'MOVIE' : 'TV',
+    status: i % 3 === 0 ? 'Releasing' : 'Finished',
+    season_year: 2023 + (i % 3),
+    average_score: 70 + i,
+    popularity: 900000 - i * 90000,
+    genres: [['Fantasy', 'Adventure'], ['Action', 'Drama'], ['Comedy'], ['Mystery', 'Drama']][i % 4],
+    cover_image: { large: null, medium: null },
+    subbed: 12,
+    dubbed: i % 2 ? 12 : 0,
+    duration: '24m',
+    episodes_total: 12,
+    can_watch: true,
+    is_adult: i === 7
+  }));
+
+  const episodesFor = (anime) => Array.from({ length: anime.episodes_total }, (_, n) => ({
+    episode_number: n + 1,
+    title: ['The Journey', 'A Quiet Day', 'Crossroads', 'Nightfall', 'The Letter', 'Homecoming'][n % 6],
+    thumbnail: '',
+    duration: 24,
+    subbed: true,
+    dubbed: anime.dubbed > 0,
+    playable: true,
+    is_filler: n === 4,
+    is_recap: n === 9,
+    aired: '2024-01-01T00:00:00Z'
+  }));
+
+  const realFetch = window.fetch.bind(window);
+  window.fetch = async (url, init) => {
+    const href = String(url);
+    const json = (data) => ({ ok: true, status: 200, json: async () => data });
+
+    const eps = /\/api\/v1\/anime\/([^/?#]+)\/episodes/.exec(href);
+    if (eps) {
+      const anime = MOCK.find((a) => a.anime_id === decodeURIComponent(eps[1])) || MOCK[0];
+      const list = episodesFor(anime);
+      const u = new URL(href, location.href);
+      const limit = Number(u.searchParams.get('limit') || 100);
+      const offset = Number(u.searchParams.get('offset') || 0);
+      return json({ data: list.slice(offset, offset + limit), total: list.length, totalPages: 1, limit, offset });
+    }
+
+    const one = /\/api\/v1\/anime\/([^/?#]+)$/.exec(href);
+    if (one) {
+      const anime = MOCK.find((a) => a.anime_id === decodeURIComponent(one[1])) || MOCK[0];
+      return json({ ...anime, description: 'A harness stand-in for the catalogue.' });
+    }
+
+    if (href.includes('/api/v1/search')) {
+      const u = new URL(href, location.href);
+      const format = u.searchParams.get('format');
+      const genre = u.searchParams.get('genre');
+      const minScore = Number(u.searchParams.get('min_score') || 0);
+      let results = MOCK.filter((a) => (format ? a.format === format : true))
+        .filter((a) => (genre ? a.genres.includes(genre) : true))
+        .filter((a) => a.average_score >= minScore);
+      return json({ results, total: results.length, limit: 100, offset: 0 });
+    }
+
+    return realFetch(url, init);
   };
 
   /* posters: gradient art as SVG data URIs, so every card has real pixels */
@@ -350,7 +436,7 @@
     const art = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient><radialGradient id="v" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient></defs><rect width="300" height="400" fill="url(#g)"/><circle cx="150" cy="140" r="86" fill="#fff" fill-opacity=".10"/><circle cx="150" cy="140" r="52" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2"/><rect width="300" height="400" fill="url(#v)"/></svg>`;
     const card = document.createElement('a');
     card.className = 'group block ac-card' + (forceHover ? ' ac-show' : '');
-    card.href = '#';
+    card.href = '/anime/demo-' + (i % 8);
     card.innerHTML = `
       <div class="relative mb-3 aspect-[3/4] w-full ac-flip-wrap">
         <div class="absolute inset-0 overflow-hidden rounded-lg bg-zinc-900 ac-frame ac-front backface-hidden">
@@ -449,7 +535,9 @@
       b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); });
     });
     card.addEventListener('click', (e) => {
-      if (card.classList.contains('ac-flipped')) e.preventDefault();
+      /* harness-only: there is no /anime route here */
+      e.preventDefault();
+      if (card.classList.contains('ac-flipped')) return;
     });
     if (params.get('flip') === '1') {
       card.classList.add('ac-flipped');
@@ -476,7 +564,7 @@
     item.className = 'cw-item';
     const card = document.createElement('a');
     card.className = 'group/cw relative block select-none cw-card' + (forceHover ? ' cw-show' : '');
-    card.href = '#';
+    card.href = '/anime/demo-' + c.art;
     card.innerHTML = `
       <div class="relative cursor-pointer">
         <div class="relative aspect-video overflow-hidden rounded-md cw-thumb">
@@ -500,15 +588,50 @@
   });
 
   const sw = document.getElementById('switcher');
-  ['default', 'xmas', 'halloween', 'sakura', 'matsuri', 'momiji', 'hatsumode', 'cyberpunk', 'manga', 'ghibli'].forEach((id) => {
+  ['default', 'xmas', 'halloween', 'sakura', 'matsuri', 'momiji', 'hatsumode', 'cyberpunk', 'manga', 'ghibli', 'custom'].forEach((id) => {
     const a = document.createElement('a');
     a.href = '?theme=' + id + (window.__harnessAnim === 'off' ? '&anim=off' : '');
     a.textContent = id;
     if (id === window.__harnessTheme) a.setAttribute('aria-current', 'page');
     sw.appendChild(a);
   });
+
+  /* 1.6.0 extras: flip a switch in the same storage the content scripts read,
+   * and __braFire delivers the change exactly like chrome.storage does. */
+  const featureBar = document.createElement('div');
+  featureBar.className = 'switcher extras';
+  featureBar.style.cssText = 'left:auto; right:12px; bottom:12px; max-width:520px;';
+  const featDefaults = { genreRoll: true, airingOnly: true, hiddenGems: true, runtimeBudget: true, preferDub: true, banKeep: true, deepCut: 0, sharePick: true, autoTheme: false, dim: 0, blurAdult: false, compactGrid: false, customSkin: true, customAccent: '#8dff2e', customBg: '#0b0d0b' };
+  const featState = { ...featDefaults };
+  const pushFeatures = () => {
+    store.set('ra_features_v1', { ...featState });
+    window.__braFire({ ra_features_v1: { newValue: { ...featState } } }, 'local');
+  };
+  store.set('ra_features_v1', { ...featState });
+
+  const featBtn = (label, onClick) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.style.cssText = 'padding:4px 7px;font:800 9px/1 inherit;letter-spacing:.8px;text-transform:uppercase;color:#cfd4cb;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:3px;cursor:pointer';
+    b.addEventListener('click', onClick);
+    featureBar.appendChild(b);
+    return b;
+  };
+  featBtn('dim 0', () => { featState.dim = featState.dim ? 0 : 40; pushFeatures(); });
+  featBtn('compact', () => { featState.compactGrid = !featState.compactGrid; pushFeatures(); });
+  featBtn('blur 18+', () => { featState.blurAdult = !featState.blurAdult; pushFeatures(); });
+  featBtn('auto theme', () => { featState.autoTheme = !featState.autoTheme; pushFeatures(); });
+  featBtn('queue', () => window.__raQueue && window.__raQueue.open());
+  featBtn('palette reset', () => { featState.customAccent = '#8dff2e'; featState.customBg = '#0b0d0b'; pushFeatures(); });
+  document.body.appendChild(featureBar);
 </script>
+<link rel="stylesheet" href="random.css">
+<link rel="stylesheet" href="queue.css">
 <script src="lib/theme.js"></script>
+<script src="lib/features.js"></script>
 <script src="themes/apply.js"></script>
+<script src="random.js"></script>
+<script src="queue.js"></script>
 </body>
 </html>

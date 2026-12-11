@@ -170,7 +170,7 @@
 
   /* ----------------------------------------------------------------- tabs */
   .tabs {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px;
     margin: 0 12px 10px; padding: 3px;
     background: color-mix(in oklch, var(--panel-b) 90%, black);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06);
@@ -335,6 +335,42 @@
   }
   .hint b { color: rgba(255, 255, 255, .38); font-weight: 800; }
 
+  /* -------------------------------------------------------------- extras */
+  .range-row { display: grid; gap: 2px; padding: 2px 11px 9px; }
+  .range-row input[type="range"] {
+    width: 100%; margin: 4px 0 2px; accent-color: var(--acc);
+    height: 4px; cursor: pointer;
+  }
+  .range-head { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 600; color: rgba(255,255,255,.72); }
+  .range-head output { margin-left: auto; font: 800 10px/1 inherit; letter-spacing: .6px; color: var(--acc); }
+  .range-note { margin: 0; font-size: 9.5px; line-height: 1.5; color: rgba(255, 255, 255, .34); }
+
+  .list-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 11px; font-size: 11px; color: rgba(255,255,255,.7);
+  }
+  .list-row .num { margin-left: auto; font: 800 10px/1 inherit; color: #fff; }
+  .list-row button {
+    padding: 5px 9px; border: 0; cursor: pointer;
+    background: transparent; color: rgba(255,255,255,.5);
+    font: 800 9px/1 inherit; letter-spacing: .9px; text-transform: uppercase;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.14);
+    clip-path: var(--chamfer-xs);
+  }
+  .list-row button:hover { color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.34); }
+
+  .color-row { display: flex; align-items: center; gap: 8px; padding: 6px 11px 9px; }
+  .color-row input[type="color"] {
+    width: 38px; height: 26px; padding: 0; border: 0; cursor: pointer;
+    background: transparent; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2);
+  }
+  .color-row span { font-size: 11px; color: rgba(255,255,255,.6); }
+  .color-row code { margin-left: auto; font-size: 9.5px; color: rgba(255,255,255,.34); }
+
+  .feat-row { display: grid; gap: 3px; padding: 8px 11px 4px; }
+  .feat-row .feat-name { font-size: 11.5px; font-weight: 650; color: rgba(255,255,255,.86); }
+  .feat-row .feat-note { font-size: 9.5px; line-height: 1.5; color: rgba(255,255,255,.36); }
+
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -353,12 +389,13 @@
         </svg>
       </span>
       <h1>Better Re:ANIME</h1>
-      <span class="ver">v1.5.0</span>
+      <span class="ver">v1.6.0</span>
     </div>
 
     <nav class="tabs" role="tablist">
       <button type="button" role="tab" id="tab-btn-random" aria-selected="true" aria-controls="tab-random" data-tab="random"><span class="dot"></span>Random</button>
       <button type="button" role="tab" id="tab-btn-themes" aria-selected="false" aria-controls="tab-themes" data-tab="themes"><span class="dot"></span>Themes</button>
+      <button type="button" role="tab" id="tab-btn-extras" aria-selected="false" aria-controls="tab-extras" data-tab="extras"><span class="dot"></span>Extras</button>
     </nav>
 
     <section id="tab-random" role="tabpanel" aria-labelledby="tab-btn-random">
@@ -381,6 +418,44 @@
         </div>
         <div class="p-lbl" style="padding-top: 5px;">Minimum rating</div>
         <div class="chips" id="chips"></div>
+      </section>
+
+      <section class="panel" id="panel-genres">
+        <div class="p-lbl">Genres<span class="n" id="genre-count">any</span></div>
+        <div class="chips" id="genres" style="grid-template-columns: repeat(3, 1fr);"></div>
+        <p class="theme-note" style="margin: 0 11px 9px;">None selected rolls every genre. The card also offers “roll another” on its genre chips.</p>
+      </section>
+
+      <section class="panel" id="panel-discovery">
+        <div class="p-lbl">Discovery</div>
+        <div class="stack" id="dice-filters">
+          <button type="button" class="chip wide" data-k="airingOnly">
+            <span>Still airing only</span><span class="tick">✓</span>
+          </button>
+          <button type="button" class="chip wide" data-k="preferDub">
+            <span>Prefer English dub</span><span class="tick">✓</span>
+          </button>
+          <button type="button" class="chip wide" data-k="hiddenGems">
+            <span>Hidden gems mode</span><span class="tick">✓</span>
+          </button>
+          <button type="button" class="chip wide" data-k="keepOnly">
+            <span>Roll only my keep list</span><span class="tick">✓</span>
+          </button>
+        </div>
+        <div class="p-lbl" style="padding-top: 5px;">Episode length</div>
+        <div class="chips" id="runtime" style="grid-template-columns: repeat(4, 1fr);"></div>
+        <div class="p-lbl" style="padding-top: 5px;">Mainstream ↔ deep cuts</div>
+        <div class="range-row">
+          <div class="range-head"><span id="deepcut-lbl">Balanced</span><output id="deepcut-out">0</output></div>
+          <input type="range" id="deepcut" min="0" max="100" step="10" value="0" aria-label="Deep cut bias">
+          <p class="range-note">0 draws from the popular end; 100 leans into obscure, highly rated titles.</p>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-lists">
+        <div class="p-lbl">Your lists</div>
+        <div class="list-row"><span>Kept for later</span><b class="num" id="keep-count">0</b><button type="button" id="clear-keep">Clear</button></div>
+        <div class="list-row"><span>Banned from the dice</span><b class="num" id="ban-count">0</b><button type="button" id="clear-ban">Clear</button></div>
       </section>
 
       <section class="panel">
@@ -415,9 +490,18 @@
         <span id="theme-status">Saved as you pick</span>
       </div>
     </section>
+
+    <section id="tab-extras" role="tabpanel" aria-labelledby="tab-btn-extras" hidden>
+      <p class="sub">Optional behaviour added in 1.6.0. Each switch is independent — with everything off the extension does what 1.5.0 did, plus the queue.</p>
+      <div id="extras"></div>
+      <div class="foot">
+        <span id="extras-status">Saved as you change</span>
+      </div>
+    </section>
   </div>
 
   <script src="lib/theme.js"></script>
+  <script src="lib/features.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

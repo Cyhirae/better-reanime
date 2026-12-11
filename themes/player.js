@@ -86,6 +86,23 @@
     video.addEventListener('pause', send);
     video.addEventListener('ended', send);
     send();
+
+    /* The queue decides what plays next. The site keeps its own auto-next in
+     * localStorage and navigates on its own end-of-episode signal; queue.js
+     * switches that off while a run is active and listens for this event
+     * instead. Sent once per episode end — queue.js ignores it unless the page
+     * is showing the queued episode. */
+    video.addEventListener('ended', () => {
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({
+            source: 'better-reanime-queue',
+            event: 'ended',
+            duration: Number(video.duration) || 0
+          }, '*');
+        }
+      } catch { /* cross-origin parent; the queue simply does not advance */ }
+    });
   }
   watchPause();
 })();
