@@ -605,18 +605,82 @@
     return map;
   }
 
-  /** Episode number a `?ep=latest` link currently stands for, or null. */
-  async function resolveLatestEpisode(id) {
-    const map = await loadLatestMap();
-    const hit = map.get(id);
-    if (hit) return { ep: hit.ep, meta: hit };
+  /* The per-title episode list is the only source that says which language
+   * each episode actually has. The rail (and `last_episode`) name one
+   * language's episode, so a Sub pick on a show whose dub is behind read the
+   * dub's number. Cached for a minute — "no answer" included, so a card click
+   * costs at most one request. */
+  const LANGS_TTL = 60 * 1000;
+  const langMaps = new Map();
+
+  /** `{ep: {sub, dub, playable}}` for a title, or null when the list is unavailable. */
+  async function loadEpisodeLangs(id) {
+    const cached = langMaps.get(id);
+    if (cached && Date.now() - cached.at < LANGS_TTL) return cached.map;
+
+    let map = null;
+    try {
+      const rows = [];
+      /* limit=2000 covers a whole show; a server that caps the page anyway is
+       * walked by offset, three pages at most. */
+      for (let page = 0; page < 3; page += 1) {
+        const d = await getJSON(`${API}/anime/${encodeURIComponent(id)}/episodes?limit=2000&offset=${rows.length}`);
+        const data = (d && Array.isArray(d.data)) ? d.data : [];
+        const total = Number(d && d.total) || data.length;
+        rows.push(...data);
+        if (!data.length || rows.length >= total) break;
+      }
+      if (rows.length) {
+        map = new Map();
+        for (const row of rows) {
+          const ep = Number(row && row.episode_number);
+          if (!(ep > 0)) continue;
+          const key = Math.floor(ep);
+          const prev = map.get(key) || { sub: false, dub: false, playable: false };
+          map.set(key, {
+            sub: prev.sub || row.subbed === true,
+            dub: prev.dub || row.dubbed === true,
+            playable: prev.playable || row.playable !== false
+          });
+        }
+      }
+    } catch { map = null; }
+    langMaps.set(id, { at: Date.now(), map });
+    return map;
+  }
+
+  /** Episode number a `?ep=latest` link currently stands for, or null.
+   *
+   *  `lang` 'dub' takes the newest dubbed episode, everything else the newest
+   *  subbed one. Source order: episode list, title detail counts, latest-aired
+   *  rail (which only knows one language, hence last). */
+  async function resolveLatestEpisode(id, lang) {
+    const dub = lang === 'dub';
+
+    const map = await loadEpisodeLangs(id);
+    if (map) {
+      let best = 0;
+      for (const [ep, flags] of map) {
+        if (flags.playable === false) continue;
+        if ((dub ? flags.dub : flags.sub) !== true) continue;
+        if (ep > best) best = ep;
+      }
+      if (best > 0) return { ep: best, meta: null };
+    }
 
     try {
       const detail = await getJSON(`${API}/anime/${encodeURIComponent(id)}`);
-      let n = Number(detail.last_episode);
-      if (!(n > 0)) n = Number(detail.episodes_total) || Number(detail.subbed) || Number(detail.dubbed);
+      const own = Number(dub ? detail.dubbed : detail.subbed);
+      const other = Number(dub ? detail.subbed : detail.dubbed);
+      let n = own;
+      /* only trust `last_episode` when the detail knows neither language's
+       * count — otherwise it would hand a dub pick the sub's number again */
+      if (!(n > 0) && !(other > 0)) n = Number(detail.last_episode) || Number(detail.episodes_total);
       if (n > 0) return { ep: Math.floor(n), meta: null };
     } catch {}
+
+    const hit = (await loadLatestMap()).get(id);
+    if (hit) return { ep: hit.ep, meta: hit };
     return null;
   }
 
@@ -714,9 +778,13 @@
     if (btn.dataset.busy === '1') return;
     btn.dataset.busy = '1';
 
+    /* Settings once, up front: a `?ep=latest` card has no language of its own,
+     * so the number and the language have to come from the same decision. */
+    const settings = await readSettings();
+    const lang = loc.latest ? pickLatestLang(settings) : loc.lang;
+
     let res = { added: 0, dup: 0 };
     let ep = loc.ep;
-    let lang = loc.lang;
     let title = meta.title;
     let cover = meta.cover;
     let duration = 0;
@@ -726,14 +794,12 @@
         /* `?ep=latest` (Latest Episodes) and bare /watch links: ask the site
          * which episode that is now. Never silently fall back to 1 — that is
          * what queued the pilot instead of the episode on the card. */
-        const resolved = await resolveLatestEpisode(loc.id);
+        const resolved = await resolveLatestEpisode(loc.id, lang);
         if (!resolved) {
           toast(`Couldn’t work out the latest episode of <b>${esc(meta.title)}</b>. Open the title and queue it there.`);
           return;
         }
         ep = resolved.ep;
-        /* these hrefs have no lang, so the explicit picker setting decides */
-        lang = pickLatestLang(await readSettings());
         if (resolved.meta) {
           cover = cover || resolved.meta.cover;
           title = title || resolved.meta.title;
@@ -1460,6 +1526,6 @@
   /* Test hook: node --test loads this file in a vm with a stub DOM and reads
    * the pure model helpers. Absent on a real page. */
   if (window.__raQueueTest) {
-    window.__raQueueTest = { normalize, cleanItem, keyOf, addTo, nextIndex, watchTarget, parseWatch, watchFromHref, pickLatestLang, resolveLatestEpisode, loadLatestMap, titleKey, MAX_ITEMS };
+    window.__raQueueTest = { normalize, cleanItem, keyOf, addTo, nextIndex, watchTarget, parseWatch, watchFromHref, pickLatestLang, resolveLatestEpisode, loadLatestMap, loadEpisodeLangs, titleKey, MAX_ITEMS };
   }
 })();

@@ -291,10 +291,34 @@ test('the latest-aired rail gives the episode number a ?ep=latest link means', a
   assert.equal(hit.meta.duration, 23);
 
   const first = sandbox.fetch;
-  let calls = 0;
-  sandbox.fetch = async (...args) => { calls += 1; return first(...args); };
+  let railCalls = 0;
+  sandbox.fetch = async (url, ...rest) => {
+    if (String(url).includes('/home/latest-aired')) railCalls += 1;
+    return first(url, ...rest);
+  };
   await api.resolveLatestEpisode('welsh-shedar');
-  assert.equal(calls, 0, 'the rail is cached for a minute');
+  assert.equal(railCalls, 0, 'the rail is cached for a minute');
+});
+
+test('the picker language decides the episode: sub 24, dub 22', async () => {
+  const { api } = loadQueue(null, (url) => {
+    if (url.includes('/episodes')) {
+      return { data: { data: [
+        { episode_number: 24, subbed: true, dubbed: false, playable: true },
+        { episode_number: 23, subbed: false, dubbed: false, playable: true },
+        { episode_number: 22, subbed: true, dubbed: true, playable: true },
+        { episode_number: 12, subbed: true, dubbed: true, playable: false }
+      ], total: 4 } };
+    }
+    if (url.includes('/home/latest-aired')) {
+      return { data: { data: [{ anime_id: 'exiled', episode: { episode_number: 22 } }] } };
+    }
+    return { status: 404 };
+  });
+
+  assert.deepEqual(await api.resolveLatestEpisode('exiled', 'sub'), { ep: 24, meta: null },
+    'the sub track is at 24 even though the rail says 22');
+  assert.equal((await api.resolveLatestEpisode('exiled', 'dub')).ep, 22);
 });
 
 test('a title missing from the rail falls back to its own detail', async () => {
@@ -312,6 +336,84 @@ test('a title missing from the rail falls back to its own detail', async () => {
 test('an unresolvable latest episode is reported, never guessed as 1', async () => {
   const { api } = loadQueue(null, () => ({ status: 500 }));
   assert.equal(await api.resolveLatestEpisode('nothing-known'), null);
+});
+
+test('when the episode list is gone the detail counts decide', async () => {
+  const { api } = loadQueue(null, (url) => {
+    if (url.includes('/episodes')) return { status: 404 };
+    if (url.includes('/api/v1/anime/counts-show')) {
+      return { data: { subbed: 24, dubbed: 22, last_episode: 22 } };
+    }
+    return { status: 404 };
+  });
+
+  assert.equal((await api.resolveLatestEpisode('counts-show', 'sub')).ep, 24, 'sub means the subbed count');
+  assert.equal((await api.resolveLatestEpisode('counts-show', 'dub')).ep, 22, 'dub never reads last_episode');
+});
+
+test('with no list and no counts the latest-aired rail may answer', async () => {
+  const { api } = loadQueue(null, (url) => {
+    if (url.includes('/home/latest-aired')) {
+      return { data: { data: [
+        { anime_id: 'rail-only', title: { romaji: 'Rail Only' }, duration: '24m',
+          cover_image: { large: 'https://img/r.jpg' }, episode: { episode_number: 18 } }
+      ] } };
+    }
+    return { status: 404 };
+  });
+
+  const hit = await api.resolveLatestEpisode('rail-only', 'dub');
+  assert.equal(hit.ep, 18);
+  assert.equal(hit.meta.duration, 24, 'rail metadata rides along');
+});
+
+test('nothing known anywhere stays null', async () => {
+  const { api } = loadQueue(null, () => ({ reject: true }));
+  assert.equal(await api.resolveLatestEpisode('offline', 'sub'), null);
+  assert.equal(await api.resolveLatestEpisode('offline', 'dub'), null);
+});
+
+test('a paged episode list is walked by offset until total is reached', async () => {
+  const rows = [
+    { episode_number: 1, subbed: true, dubbed: true },
+    { episode_number: 2, subbed: true, dubbed: true },
+    { episode_number: 3, subbed: true, dubbed: false }
+  ];
+  const urls = [];
+  const { api } = loadQueue(null, (url) => {
+    if (!url.includes('/episodes')) return { status: 404 };
+    urls.push(url);
+    const offset = Number(new URL('https://reanime.cz' + url).searchParams.get('offset')) || 0;
+    /* the server caps the page at one row whatever limit is asked for */
+    return { data: { data: rows.slice(offset, offset + 1), total: 3 } };
+  });
+
+  const map = await api.loadEpisodeLangs('paged-show');
+  assert.equal(urls.length, 3, 'three offsets, one per page');
+  assert.deepEqual(urls.map((u) => new URL('https://reanime.cz' + u).searchParams.get('offset')), ['0', '1', '2']);
+  assert.ok(urls[0].includes('limit=2000'), 'the whole show is asked for first');
+  assert.deepEqual([...map.keys()].sort((a, b) => a - b), [1, 2, 3]);
+  assert.equal(map.get(3).sub, true);
+  assert.equal(map.get(3).dub, false);
+
+  assert.equal((await api.resolveLatestEpisode('paged-show', 'sub')).ep, 3);
+  assert.equal((await api.resolveLatestEpisode('paged-show', 'dub')).ep, 2);
+});
+
+test('near-miss languages behave as sub', async () => {
+  const { api } = loadQueue(null, (url) => {
+    if (url.includes('/episodes')) {
+      return { data: { data: [
+        { episode_number: 24, subbed: true, dubbed: false, playable: true },
+        { episode_number: 22, subbed: true, dubbed: true, playable: true }
+      ], total: 2 } };
+    }
+    return { status: 404 };
+  });
+
+  assert.equal((await api.resolveLatestEpisode('exiled', 'DUB')).ep, 24, 'case matters');
+  assert.equal((await api.resolveLatestEpisode('exiled', 'multi')).ep, 24);
+  assert.equal((await api.resolveLatestEpisode('exiled')).ep, 24, 'no lang is sub');
 });
 
 test('title keys ignore case, punctuation and spacing', () => {

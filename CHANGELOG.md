@@ -6,6 +6,26 @@ All notable changes to this project. Format follows
 
 ## [Unreleased]
 
+## [1.7.2] — 2026-12-11
+
+### Fixed
+
+- **The latest episode now follows the chosen language.** **The Exiled Heavy Knight Knows How to
+  Game the System** sits at EP 24 on the sub track while its dub stopped at 22; a **Sub** add queued
+  **22**, because the resolver read `/home/latest-aired` first and its `episode.episode_number` names
+  the dub release, ignoring `settings.latestLang`.
+- **The per-title episode list is the source now.** `resolveLatestEpisode(id, lang)` walks
+  `/api/v1/anime/<id>/episodes` (cached a minute, paged to `total` with `limit=2000`) and takes the
+  highest episode with `subbed: true` for Sub or `dubbed: true` for Dub, so that title resolves
+  **24** for Sub and **22** for Dub.
+- **The fallbacks are ordered by trust.** If the list cannot be fetched, the title detail's
+  `subbed`/`dubbed` counts decide; only when those are silent does the latest-aired rail answer, and
+  nothing at all still resolves to `null` instead of guessing.
+- **Picker and resolver can no longer disagree.** `addEpisodeFromCard()` reads `settings.latestLang`
+  before resolving and passes it along, so the card adds the number the picker promised.
+- **Card and picker adds are untouched.** Only `?ep=latest` and bare `/watch/<id>` links resolve a
+  number; an explicit episode still queues exactly the one that was clicked.
+
 ## [1.7.1] — 2026-12-11
 
 ### Added

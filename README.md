@@ -77,7 +77,9 @@ A queue of episodes that plays across shows, so a night's watching is one click 
 - **Search while it plays** — the queue button works inside the search modal, so episodes can be
   added while an episode is already playing.
 - **Latest episodes language** — the rail's links carry no language, so **Settings → Queue → Latest
-  episodes** decides whether those adds are queued as Sub (default) or Dub.
+  episodes** decides whether those adds are queued as Sub (default) or Dub. The same choice decides
+  **which** episode counts as newest — the highest subbed episode or the highest dubbed one, which
+  can differ when the subs run ahead of the dub.
 
 ### ✨ Extras
 
