@@ -5,7 +5,7 @@
 **A random anime picker and ten selectable skins for [reanime.cz](https://reanime.cz).**
 
 ![Manifest V3](https://img.shields.io/badge/manifest-v3-4c1?style=flat-square)
-![Version](https://img.shields.io/badge/version-1.6.0-4c1?style=flat-square)
+![Version](https://img.shields.io/badge/version-1.7.0-4c1?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
 
 <img src="screenshots/preview-themes.jpg" alt="Nine skins: Christmas, Halloween, Sakura, Summer Matsuri, Momiji, Hatsumode, Neon District, Ink &amp; Halftone, Pastoral Dusk" width="100%">
@@ -26,12 +26,12 @@ A dice button in the Re:ANIME header that rolls a random title from the site's c
 - **Filters** — skip adult titles, avoid the last 40 picks, minimum rating (5.0 → 9.0)
 - **Click behaviour** — open a preview card in place, or jump straight to the player
 - **History** — <kbd>Alt</kbd>+<kbd>H</kbd> opens the last picks; <kbd>Alt</kbd>+<kbd>R</kbd> rerolls anywhere on the site
-- **Settings in the header** — the gear next to the history button opens the extension's popup right on the page, so you don't need to pin the extension
+- **Settings in the header** — the gear next to the history button, the site's own **Settings** entry and the toolbar icon all open one full-size settings sheet, so you don't need to pin the extension
 
 ### 🎨 Themes
 
 The site is skinned by swapping `<html>` state, so the whole page — header, posters, buttons,
-badges, spinners, scrollbars — changes together. The extension's own popup and random card follow
+badges, spinners, scrollbars — changes together. The extension's own settings sheet and random card follow
 the same palette. The watch player is skinned too: the cross-origin flixcloud ArtPlayer frame gets
 the current skin's controls, menus, progress bar and skip-intro/outro ranges; official skins leave
 the provider player native.
@@ -55,7 +55,7 @@ The site paints those pages with hardcoded near-blacks and shadcn tokens that ig
 | **Ink & Halftone** | Unofficial | Monochrome panels, a halftone screen, speed lines on hover, one red stamp. |
 | **Pastoral Dusk** | Unofficial | Sage and cream, slow clouds, rounded cards, a soot sprite in the poster corner. |
 
-The popup keeps them in two lists: skins **reanime.cz ships itself**, and the ones this extension
+The settings sheet keeps them in two lists: skins **reanime.cz ships itself**, and the ones this extension
 writes. Halloween is listed with the official set; the skin itself is this repository's own artwork
 (see [THIRD-PARTY.md](THIRD-PARTY.md)).
 
@@ -79,15 +79,15 @@ A queue of episodes that plays across shows, so a night's watching is one click 
 
 ### ✨ Extras
 
-Optional behaviour, each with its own switch in the popup: the dice switches sit in **Random** with
-the picker settings, the skin ones in **Themes** under the skin list. With every switch off the
+Optional behaviour, each with its own switch in the settings sheet: the dice switches sit in
+**Randomizer** with the picker settings, the skin ones in **Themes & page** under the skin list. With every switch off the
 extension behaves exactly like 1.5.0.
 
 **Dice & discovery** (on by default — they are extra options in the picker)
 
 | Extras | What it adds |
 | --- | --- |
-| **Genre rolls** | Pick genres in the popup; the dice stays inside them. The random card also rerolls from any of its genre chips. |
+| **Genre rolls** | Pick genres in settings; the dice stays inside them. The random card also rerolls from any of its genre chips. |
 | **Airing only** | Roll only titles the site is still releasing. |
 | **Hidden gems** | Prefer highly rated titles with low popularity — what the trending rail never shows. |
 | **Runtime budget** | Episode length ceiling: 25, 45 or 60 minutes. |
@@ -122,7 +122,7 @@ extension behaves exactly like 1.5.0.
 </table>
 
 <div align="center">
-<img src="screenshots/popup-themes.jpg" alt="The theme picker, with its official and unofficial lists" width="300">
+<img src="screenshots/settings-themes.png" alt="The settings sheet's theme picker, with its official and unofficial lists" width="760">
 </div>
 
 ---
@@ -180,17 +180,19 @@ themes/extras.css       night dim, compact grid and 18+ cover blur (any theme)
 themes/<id>.css         one self-contained skin per theme
 themes/img/             sprites and motifs (snow, frost, bats, petals, blossoms, maple,
                         hanabi, koban, manga burst, clouds, soot, vine, logos)
-popup.html / popup.js   settings, theme lists, feature switches, autosave
+background.js           toolbar icon: no popup — opens the settings sheet on a reanime tab
+settings.html / .css / .js   the settings sheet: rail, picker, themes, queue, autosave
+settings-host.js / .css  the in-page overlay; also intercepts the site's own Settings button
 random.js / random.css  header buttons, preview card, history panel, dice extras
 queue.js / queue.css    episode queue: card buttons, picker, panel, auto-next bridge
-lib/features.js         the 1.6.0 feature switches (one registry for popup + scripts)
+lib/features.js         the 1.6.0 feature switches (one registry for settings + scripts)
 harness.html            local preview harness (see below)
 tools/build.mjs         assembles dist/chrome and dist/firefox (+ zips) from these sources
 firefox/                Gecko-only additions: manifest.json, themes/firefox.css
 ```
 
 **One registry.** `lib/theme.js` holds a label, a one-line note, a group and eleven colour tokens
-per theme. The site skin, the popup palette, the header buttons and the injected card all read it,
+per theme. The site skin, the settings palette, the header buttons and the injected card all read it,
 so they cannot disagree about what "Sakura" means.
 
 **One CSS file per theme.** Each skin overrides the site's `--primary` / `--background` / `--card`
@@ -259,7 +261,7 @@ misprint offset, Neon District splits the wordmark into cyan and magenta under i
 4. Add motifs to `themes/img/` if the corners need new art (SVG, so it stays crisp at any size).
 5. Reload the extension and check it in the harness.
 
-The popup picks the new theme up automatically — it builds its lists from the registry.
+The settings sheet picks the new theme up automatically — it builds its lists from the registry.
 
 ---
 

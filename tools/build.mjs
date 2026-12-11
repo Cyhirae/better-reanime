@@ -26,8 +26,12 @@ const DIST = join(ROOT, 'dist');
  * out of the package. */
 const SHARED = [
   'manifest.json',
-  'popup.html',
-  'popup.js',
+  'background.js',
+  'settings.html',
+  'settings.js',
+  'settings.css',
+  'settings-host.js',
+  'settings-host.css',
   'random.js',
   'random.css',
   'queue.js',
@@ -107,6 +111,8 @@ function validateManifest(dir) {
   addIcons(manifest.icons);
   addIcons(manifest.action && manifest.action.default_icon);
   if (manifest.action && manifest.action.default_popup) refs.add(manifest.action.default_popup);
+  /* settings.html is loaded as a document in the overlay; its own/css/js are
+   * linked from it and do not need separate entries. */
 
   const missing = [...refs].filter((r) => !existsSync(join(dir, r)));
   if (missing.length) throw new Error(`manifest references missing files: ${missing.join(', ')}`);

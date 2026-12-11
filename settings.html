@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Better Re:ANIME — settings</title>
+<link rel="stylesheet" href="settings.css">
+</head>
+<body data-theme="default">
+  <div class="fx" aria-hidden="true"></div>
+
+  <div class="app">
+    <aside class="rail">
+      <div class="brand">
+        <span class="glyph" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1.1" fill="currentColor" stroke="none"></circle><circle cx="15.5" cy="8.5" r="1.1" fill="currentColor" stroke="none"></circle><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"></circle><circle cx="8.5" cy="15.5" r="1.1" fill="currentColor" stroke="none"></circle><circle cx="15.5" cy="15.5" r="1.1" fill="currentColor" stroke="none"></circle></svg>
+        </span>
+        <span class="brand-text">
+          <b>Better Re:ANIME</b>
+          <span class="ver">v1.7.0</span>
+        </span>
+      </div>
+
+      <nav class="rail-nav" aria-label="Settings sections">
+        <button type="button" class="rail-btn" data-pane="random" aria-current="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg>
+          <span>Randomizer</span>
+        </button>
+        <button type="button" class="rail-btn" data-pane="themes">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18 4.5 4.5 0 0 0 0-9 4.5 4.5 0 0 1 0-9z"/></svg>
+          <span>Themes &amp; page</span>
+        </button>
+        <button type="button" class="rail-btn" data-pane="queue">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h11"/><path d="M4 12h11"/><path d="M4 18h7"/><path d="M17 12.5 21 15l-4 2.5z" fill="currentColor" stroke="none"/></svg>
+          <span>Queue</span>
+          <span class="rail-badge" id="rail-queue-count" hidden>0</span>
+        </button>
+        <button type="button" class="rail-btn" data-pane="about">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+          <span>About</span>
+        </button>
+      </nav>
+
+      <div class="rail-foot">
+        <span id="rail-status">Saved</span>
+        <button type="button" class="btn ghost" id="close-btn">Close</button>
+      </div>
+    </aside>
+
+    <main class="pane-wrap">
+      <!-- ------------------------------------------------------- randomizer -->
+      <section class="pane" id="pane-random">
+        <header class="pane-head">
+          <h1>Randomizer</h1>
+          <p>The dice button in the site header rolls a title from the formats and filters below.</p>
+        </header>
+
+        <div class="grid-2">
+          <section class="panel">
+            <div class="p-lbl">Include</div>
+            <div class="chips fmt" id="formats"></div>
+            <div class="p-lbl">Filters</div>
+            <div class="stack" id="filters">
+              <button type="button" class="chip wide" data-k="excludeAdult"><span>Skip adult titles</span><span class="tick">✓</span></button>
+              <button type="button" class="chip wide" data-k="avoidRecent"><span>Avoid last 40 picks</span><span class="tick">✓</span></button>
+            </div>
+            <div class="p-lbl">Minimum rating</div>
+            <div class="chips" id="scores"></div>
+          </section>
+
+          <section class="panel" id="panel-genres">
+            <div class="p-lbl">Genres<span class="n" id="genre-count">any</span></div>
+            <div class="chips genres" id="genres"></div>
+            <p class="note">None selected rolls every genre. Pick a genre on the card to reroll inside it.</p>
+          </section>
+
+          <section class="panel" id="panel-discovery">
+            <div class="p-lbl">Discovery</div>
+            <div class="stack" id="dice-filters">
+              <button type="button" class="chip wide" data-k="airingOnly"><span>Still airing only</span><span class="tick">✓</span></button>
+              <button type="button" class="chip wide" data-k="preferDub"><span>Prefer English dub</span><span class="tick">✓</span></button>
+              <button type="button" class="chip wide" data-k="hiddenGems"><span>Hidden gems mode</span><span class="tick">✓</span></button>
+              <button type="button" class="chip wide" data-k="keepOnly"><span>Roll only my keep list</span><span class="tick">✓</span></button>
+            </div>
+            <div class="p-lbl">Episode length</div>
+            <div class="chips four" id="runtime"></div>
+            <div class="p-lbl">Mainstream ↔ deep cuts</div>
+            <div class="range-row">
+              <div class="range-head"><span id="deepcut-lbl">Balanced</span><output id="deepcut-out">0</output></div>
+              <input type="range" id="deepcut" min="0" max="100" step="10" value="0" aria-label="Deep cut bias">
+            </div>
+          </section>
+
+          <section class="panel" id="panel-lists">
+            <div class="p-lbl">Your lists</div>
+            <div class="list-row"><span>Kept for later</span><b id="keep-count">0</b><button type="button" id="clear-keep">Clear</button></div>
+            <div class="list-row"><span>Banned from the dice</span><b id="ban-count">0</b><button type="button" id="clear-ban">Clear</button></div>
+            <div class="p-lbl">Click behaviour</div>
+            <div class="seg" id="mode">
+              <button type="button" data-v="card">Preview card</button>
+              <button type="button" data-v="watch">Go to player</button>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="p-lbl">Dice features<span class="n" id="dice-count">7</span></div>
+            <div id="switch-dice"></div>
+          </section>
+        </div>
+
+        <footer class="pane-foot">
+          <button type="button" class="btn ghost" id="reset">Reset picker</button>
+          <span class="hint"><b>Alt+R</b> reroll · <b>Alt+H</b> history</span>
+        </footer>
+      </section>
+
+      <!-- ----------------------------------------------------------- themes -->
+      <section class="pane" id="pane-themes" hidden>
+        <header class="pane-head">
+          <h1>Themes &amp; page</h1>
+          <p>Skins for reanime.cz and this extension. Site default leaves the site's own look untouched.</p>
+        </header>
+
+        <section class="panel">
+          <div class="p-lbl">Animations</div>
+          <div class="seg" id="anim">
+            <button type="button" data-v="on">On</button>
+            <button type="button" data-v="off">Off</button>
+          </div>
+          <p class="note">Particles, hover eases and the site's seasonal effects. This is the extension's switch, not the OS setting.</p>
+        </section>
+
+        <div id="themes"></div>
+
+        <section class="panel">
+          <div class="p-lbl">Skins &amp; page<span class="n" id="skin-count">7</span></div>
+          <div id="switch-skins"></div>
+          <p class="note">These change the whole site, so they start off. Switch everything off for the plain skin.</p>
+        </section>
+
+        <footer class="pane-foot">
+          <span id="theme-status">Saved as you pick</span>
+        </footer>
+      </section>
+
+      <!-- ------------------------------------------------------------ queue -->
+      <section class="pane" id="pane-queue" hidden>
+        <header class="pane-head">
+          <h1>Queue</h1>
+          <p>Episodes queued from cards, search and the latest episodes rail. Playback follows this list.</p>
+        </header>
+
+        <section class="panel">
+          <div class="queue-head">
+            <span class="p-lbl" style="padding:0">Episodes</span>
+            <span class="queue-count" id="queue-count">0 queued</span>
+            <span class="queue-actions">
+              <button type="button" class="btn" id="queue-play">Play queue</button>
+              <button type="button" class="btn ghost" id="queue-stop">Stop</button>
+              <button type="button" class="btn ghost" id="queue-clear">Clear</button>
+            </span>
+          </div>
+          <ol class="queue-list" id="queue-list"></ol>
+          <p class="empty" id="queue-empty">Nothing queued yet. The <b>+</b> button on an anime card, a search row or the latest episodes rail adds episodes.</p>
+        </section>
+      </section>
+
+      <!-- ------------------------------------------------------------ about -->
+      <section class="pane" id="pane-about" hidden>
+        <header class="pane-head">
+          <h1>About</h1>
+          <p>A random picker, an episode queue and ten skins for reanime.cz.</p>
+        </header>
+        <section class="panel about">
+          <div class="about-row"><span>Version</span><b>1.7.0</b></div>
+          <div class="about-row"><span>Reroll</span><b>Alt + R</b></div>
+          <div class="about-row"><span>History</span><b>Alt + H</b></div>
+          <div class="about-row"><span>Close this panel</span><b>Esc</b></div>
+          <p class="note">Settings are stored in <code>chrome.storage.local</code> on this browser. No network calls, no analytics, no account access.</p>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <script src="lib/theme.js"></script>
+  <script src="lib/features.js"></script>
+  <script src="settings.js"></script>
+</body>
+</html>

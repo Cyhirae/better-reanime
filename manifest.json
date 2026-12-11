@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Better Re:ANIME",
-  "version": "1.6.1",
+  "version": "1.7.0",
   "description": "Random anime picker, an episode queue that plays across shows, and ten selectable themes for reanime.cz — the site's own skins and eight the extension adds.",
   "permissions": [
-    "storage"
+    "storage",
+    "tabs"
   ],
   "host_permissions": [
     "https://reanime.cz/*",
@@ -34,11 +35,13 @@
         "lib/theme.js",
         "lib/features.js",
         "random.js",
-        "queue.js"
+        "queue.js",
+        "settings-host.js"
       ],
       "css": [
         "random.css",
-        "queue.css"
+        "queue.css",
+        "settings-host.css"
       ],
       "run_at": "document_idle",
       "all_frames": false
@@ -64,7 +67,7 @@
       "resources": [
         "themes/*.css",
         "themes/img/*",
-        "popup.html"
+        "settings.html"
       ],
       "matches": [
         "https://reanime.cz/*",
@@ -74,7 +77,6 @@
   ],
   "action": {
     "default_title": "Better Re:ANIME",
-    "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",
@@ -87,5 +89,8 @@
     "32": "icons/icon32.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
   }
 }

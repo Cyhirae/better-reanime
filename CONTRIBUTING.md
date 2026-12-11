@@ -32,7 +32,7 @@ Small hobby project, low ceremony. Bug reports and theme ideas are welcome.
    as a module path and fails).
 
 4. **Gate motion on the extension's switch.** Anything that moves belongs behind
-   `html[data-bra-anim="off"]`, the popup's **Animations → Off**. Do not use
+   `html[data-bra-anim="off"]`, **Themes & page → Animations → Off**. Do not use
    `prefers-reduced-motion`: that query follows the OS, so the same stored setting would look
    different on two machines and a frozen skin would read as a bug.
 
@@ -45,7 +45,7 @@ Small hobby project, low ceremony. Bug reports and theme ideas are welcome.
      id: 'mytheme',
      group: 'unofficial',   // 'official' = the site ships it, 'unofficial' = we wrote it
      label: 'My theme',
-     note: 'One line, shown under the label in the popup.',
+     note: 'One line, shown under the label in settings.',
      acc, accAlt, accInk, accSoft, bg, panel, row, rowHi, glowA, glowB, swatch
    }
    ```

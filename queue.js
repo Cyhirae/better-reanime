@@ -533,12 +533,70 @@
     if (!m) return null;
     const q = /\?([^#]*)/.exec(href);
     const params = new URLSearchParams(q ? q[1] : '');
-    const ep = Number(params.get('ep') || 1);
+    const raw = params.get('ep');
+    const num = Number(raw);
+    /* The Latest Episodes rail links to `?ep=latest`, and a bare /watch/<id>
+     * also means "wherever this show is now". Treating either as episode 1
+     * queued the pilot — the episode number has to be resolved before storing
+     * (see resolveLatestEpisode). */
+    const latest = raw === null || raw === 'latest' || !Number.isFinite(num) || num < 1;
     return {
       id: decodeURIComponent(m[1]),
-      ep: Number.isFinite(ep) && ep > 0 ? Math.floor(ep) : 1,
+      ep: latest ? null : Math.floor(num),
+      latest,
       lang: params.get('lang') === 'dub' ? 'dub' : 'sub'
     };
+  }
+
+  /* ---------------------------------------------------- latest aired lookup */
+
+  /* One public endpoint backs the Latest Episodes rail: it carries the episode
+   * number each card links to through `?ep=latest`. Cached for a minute, and
+   * the per-title detail is the fallback when the rail has moved on. */
+  const LATEST_TTL = 60 * 1000;
+  let latestMap = null;
+  let latestAt = 0;
+
+  function parseMinutes(value) {
+    const n = parseInt(String(value == null ? '' : value).replace(/[^\d]/g, ''), 10);
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  async function loadLatestMap(force = false) {
+    if (!force && latestMap && Date.now() - latestAt < LATEST_TTL) return latestMap;
+    const map = new Map();
+    try {
+      const d = await getJSON(`${API}/home/latest-aired?limit=60`);
+      for (const row of d.data || []) {
+        const ep = Number(row && row.episode && row.episode.episode_number);
+        if (!row || !row.anime_id || !(ep > 0)) continue;
+        const title = row.title && (row.title.english || row.title.user_preferred || row.title.romaji);
+        map.set(row.anime_id, {
+          ep: Math.floor(ep),
+          title: title || '',
+          cover: (row.cover_image && (row.cover_image.large || row.cover_image.medium)) || '',
+          duration: parseMinutes(row.duration)
+        });
+      }
+      latestMap = map;
+      latestAt = Date.now();
+    } catch { /* keep the previous map; the detail fallback still works */ }
+    return map;
+  }
+
+  /** Episode number a `?ep=latest` link currently stands for, or null. */
+  async function resolveLatestEpisode(id) {
+    const map = await loadLatestMap();
+    const hit = map.get(id);
+    if (hit) return { ep: hit.ep, meta: hit };
+
+    try {
+      const detail = await getJSON(`${API}/anime/${encodeURIComponent(id)}`);
+      let n = Number(detail.last_episode);
+      if (!(n > 0)) n = Number(detail.episodes_total) || Number(detail.subbed) || Number(detail.dubbed);
+      if (n > 0) return { ep: Math.floor(n), meta: null };
+    } catch {}
+    return null;
   }
 
   function cardMeta(anchor) {
@@ -614,10 +672,12 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'rq-add rq-add-ep';
-      btn.dataset.rqEp = `${loc.id}|${loc.ep}`;
-      btn.title = `Queue episode ${loc.ep}`;
-      btn.setAttribute('aria-label', `Queue episode ${loc.ep} of ${meta.title}`);
-      const queued = state.items.some((it) => it.id === loc.id && it.ep === loc.ep);
+      btn.dataset.rqEp = loc.latest ? `${loc.id}|latest` : `${loc.id}|${loc.ep}`;
+      btn.title = loc.latest ? 'Queue the latest episode' : `Queue episode ${loc.ep}`;
+      btn.setAttribute('aria-label', loc.latest
+        ? `Queue the latest episode of ${meta.title}`
+        : `Queue episode ${loc.ep} of ${meta.title}`);
+      const queued = !loc.latest && state.items.some((it) => it.id === loc.id && it.ep === loc.ep);
       if (queued) { btn.setAttribute('data-added', '1'); btn.innerHTML = CHECK_SVG; }
       else btn.innerHTML = PLUS_SVG;
       btn.addEventListener('click', (e) => {
@@ -632,22 +692,45 @@
   async function addEpisodeFromCard(btn, loc, meta) {
     if (btn.dataset.busy === '1') return;
     btn.dataset.busy = '1';
+
     let res = { added: 0, dup: 0 };
+    let ep = loc.ep;
+    let title = meta.title;
+    let cover = meta.cover;
+    let duration = 0;
+
     try {
-      res = await addItems([{
-        id: loc.id,
-        ep: loc.ep,
-        lang: loc.lang,
-        title: meta.title,
-        cover: meta.cover
-      }]);
+      if (loc.latest) {
+        /* `?ep=latest` (Latest Episodes) and bare /watch links: ask the site
+         * which episode that is now. Never silently fall back to 1 — that is
+         * what queued the pilot instead of the episode on the card. */
+        const resolved = await resolveLatestEpisode(loc.id);
+        if (!resolved) {
+          toast(`Couldn’t work out the latest episode of <b>${esc(meta.title)}</b>. Open the title and queue it there.`);
+          return;
+        }
+        ep = resolved.ep;
+        if (resolved.meta) {
+          cover = cover || resolved.meta.cover;
+          title = title || resolved.meta.title;
+          duration = resolved.meta.duration || 0;
+        }
+      }
+
+      res = await addItems([{ id: loc.id, ep, lang: loc.lang, title, cover, duration }]);
+    } catch {
+      toast(`Couldn’t add <b>${esc(title)}</b> to the queue.`);
+      return;
     } finally {
       delete btn.dataset.busy;
     }
+
     if (res.added) {
-      toast(`<b>${esc(meta.title)}</b> · EP ${loc.ep} queued.`);
+      toast(`<b>${esc(title)}</b> · EP ${ep} queued.`);
+      btn.setAttribute('data-added', '1');
+      btn.innerHTML = CHECK_SVG;
     } else if (res.dup) {
-      toast(`<b>${esc(meta.title)}</b> · EP ${loc.ep} is already in the queue.`);
+      toast(`<b>${esc(title)}</b> · EP ${ep} is already in the queue.`);
     }
   }
 
@@ -1317,7 +1400,7 @@
 
     /* theme switches repaint the site; the queue chrome reads the same vars,
      * so nothing else to do — but keep the badge in step with storage edits
-     * made from the popup or another tab */
+     * made from settings or another tab */
     try {
       chrome.storage.onChanged.addListener((changes, area) => {
         if (area !== 'local' || !changes[KEY]) return;
@@ -1339,7 +1422,7 @@
     renderBadge();
   })();
 
-  /* Public hook for the random card and the popup: open the picker for a title,
+  /* Public hook for the random card and settings: open the picker for a title,
    * open the queue, start/stop it. Small on purpose. */
   window.__raQueue = {
     openPicker,
@@ -1353,6 +1436,6 @@
   /* Test hook: node --test loads this file in a vm with a stub DOM and reads
    * the pure model helpers. Absent on a real page. */
   if (window.__raQueueTest) {
-    window.__raQueueTest = { normalize, cleanItem, keyOf, addTo, nextIndex, watchTarget, parseWatch, watchFromHref, titleKey, MAX_ITEMS };
+    window.__raQueueTest = { normalize, cleanItem, keyOf, addTo, nextIndex, watchTarget, parseWatch, watchFromHref, resolveLatestEpisode, loadLatestMap, titleKey, MAX_ITEMS };
   }
 })();

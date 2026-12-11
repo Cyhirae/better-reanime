@@ -287,7 +287,19 @@
     </div>
   </main>
 
+  <style>
+    .bn { display: flex; gap: 6px; padding: 10px 24px 30px; }
+    .bn-item { padding: 9px 14px; border: 0; background: #1b1f1a; color: #b9bdb6; font: 700 11px/1 system-ui; letter-spacing: .8px; text-transform: uppercase; }
+    .bn-item:hover { color: #fff; }
+  </style>
+
   <nav class="switcher" id="switcher"></nav>
+
+  <nav class="bn" aria-label="Bottom navigation">
+    <button type="button" class="bn-item">Home</button>
+    <button type="button" class="bn-item">Search</button>
+    <button type="button" class="bn-item">Settings</button>
+  </nav>
 
 <script>
   /* ---- chrome.* stub so themes/apply.js runs unmodified on this page ---- */
@@ -623,15 +635,18 @@
   featBtn('blur 18+', () => { featState.blurAdult = !featState.blurAdult; pushFeatures(); });
   featBtn('auto theme', () => { featState.autoTheme = !featState.autoTheme; pushFeatures(); });
   featBtn('queue', () => window.__raQueue && window.__raQueue.open());
+  featBtn('settings', () => window.__raSettings && window.__raSettings.open());
   featBtn('palette reset', () => { featState.customAccent = '#8dff2e'; featState.customBg = '#0b0d0b'; pushFeatures(); });
   document.body.appendChild(featureBar);
 </script>
 <link rel="stylesheet" href="random.css">
 <link rel="stylesheet" href="queue.css">
+<link rel="stylesheet" href="settings-host.css">
 <script src="lib/theme.js"></script>
 <script src="lib/features.js"></script>
 <script src="themes/apply.js"></script>
 <script src="random.js"></script>
 <script src="queue.js"></script>
+<script src="settings-host.js"></script>
 </body>
 </html>

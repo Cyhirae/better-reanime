@@ -6,6 +6,42 @@ All notable changes to this project. Format follows
 
 ## [Unreleased]
 
+## [1.7.0] — 2026-12-11
+
+### Fixed
+
+- **Latest Episodes queue the episode on the card, not the pilot.** Those cards link to
+  `/watch/<animeId>?ep=latest`; the parser turned a non-numeric `ep` into `1`, so the queue filled
+  with episode 1. `watchFromHref()` now marks such links `latest`, and `resolveLatestEpisode()`
+  resolves the number before storing: the public `/api/v1/home/latest-aired` rail first (cached a
+  minute), the title's `/api/v1/anime/<id>` (`last_episode`) as fallback. If neither answers, the
+  add is refused with a toast instead of guessing `1`. Verified on the live home page: the Welsh &
+  Shedar card now queues **EP 7**, the number the rail advertises.
+- **Bare `/watch/<id>` links** are treated the same way — the site itself means “wherever the show
+  is now”, so they no longer silently queue episode 1.
+
+### Changed
+
+- **No more toolbar popup.** `action.default_popup` is removed. The icon is now an "open settings"
+  button: `background.js` activates an existing reanime.cz tab and asks the content script to open
+  the sheet, or opens `https://reanime.cz/home?ra=settings` when none is open.
+- **One settings menu, opened from the site.** New full-size sheet (`settings.html` / `settings.js` /
+  `settings.css`) with a left rail — **Randomizer**, **Themes & page**, **Queue**, **About** —
+  replacing the 340 px popup. It opens from the site's own **Settings** button
+  (`button.bn-item`, bottom bar and HUD nav), from the header gear, and from the toolbar icon.
+  `settings-host.js` owns the in-page overlay (Esc, backdrop, scroll lock) and intercepts the site's
+  Settings click so its own menu never opens underneath.
+- **Queue management moved into settings.** The panel lists queued episodes with cover, EP/lang,
+  duration, remove, clear, plus Play/Stop that drive the page's queue (`__raQueue`) over
+  `postMessage`; the rail badge mirrors the remaining count live through `chrome.storage` changes.
+- `lib/theme.js`, `lib/features.js` and `CONTRIBUTING.md` now say "settings sheet" instead of
+  "popup"; `popup.html` / `popup.js` are deleted.
+
+### Added
+
+- `tests/queue.test.js`: `?ep=latest` parsing, the latest-aired resolver (hit, detail fallback,
+  unreachable-rail → `null`), and the one-minute cache. 21 tests pass.
+
 ## [1.6.1] — 2026-12-11
 
 ### Fixed

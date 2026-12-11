@@ -86,7 +86,7 @@ function makeChrome(seed) {
   };
 }
 
-function loadQueue(seedQueue) {
+function loadQueue(seedQueue, respond) {
   const sandbox = {
     console,
     setTimeout: (fn) => { /* the boot timers never need to run in a unit test */ return 0; },
@@ -98,7 +98,13 @@ function loadQueue(seedQueue) {
     location: { href: 'https://reanime.cz/', pathname: '/', search: '', assign() {}, hostname: 'reanime.cz' },
     Element: class {},
     MutationObserver: class { observe() {} disconnect() {} },
-    fetch: async () => ({ ok: false, status: 404, json: async () => ({}) }),
+    fetch: async (url) => {
+      const r = respond ? respond(String(url)) : null;
+      if (!r) return { ok: false, status: 404, json: async () => ({}) };
+      if (r.reject) throw new Error('network down');
+      const status = r.status || 200;
+      return { ok: status >= 200 && status < 300, status, json: async () => r.data };
+    },
     requestAnimationFrame: (fn) => fn(),
     URLSearchParams,
     addEventListener() {},
@@ -225,12 +231,64 @@ test('parseWatch reads the episode, the language and ignores other pages', () =>
 
 test('a Latest Episodes card href becomes one queue item', () => {
   const { api } = loadQueue();
-  assert.deepEqual(api.watchFromHref('/watch/frieren?ep=12&lang=dub'), { id: 'frieren', ep: 12, lang: 'dub' });
-  assert.deepEqual(api.watchFromHref('https://reanime.cz/watch/one-piece-x1?ep=1086'), { id: 'one-piece-x1', ep: 1086, lang: 'sub' });
-  assert.deepEqual(api.watchFromHref('/watch/a%20b?ep=3&lang=sub'), { id: 'a b', ep: 3, lang: 'sub' });
-  assert.deepEqual(api.watchFromHref('/watch/x'), { id: 'x', ep: 1, lang: 'sub' }, 'no query means episode 1, sub');
+  assert.deepEqual(api.watchFromHref('/watch/frieren?ep=12&lang=dub'),
+    { id: 'frieren', ep: 12, latest: false, lang: 'dub' });
+  assert.deepEqual(api.watchFromHref('https://reanime.cz/watch/one-piece-x1?ep=1086'),
+    { id: 'one-piece-x1', ep: 1086, latest: false, lang: 'sub' });
+  assert.deepEqual(api.watchFromHref('/watch/a%20b?ep=3&lang=sub'),
+    { id: 'a b', ep: 3, latest: false, lang: 'sub' });
+
+  /* Latest Episodes rail and bare watch links: the episode is not in the URL */
+  assert.deepEqual(api.watchFromHref('/watch/with-vengeance-sincerely-your-broken-saintess-season-2-hy9m27?ep=latest'),
+    { id: 'with-vengeance-sincerely-your-broken-saintess-season-2-hy9m27', ep: null, latest: true, lang: 'sub' });
+  assert.deepEqual(api.watchFromHref('/watch/x'), { id: 'x', ep: null, latest: true, lang: 'sub' },
+    'a bare watch link means "wherever the show is now", never episode 1');
+
   assert.equal(api.watchFromHref('/anime/frieren'), null);
   assert.equal(api.watchFromHref(''), null);
+});
+
+/* ------------------------------------------------ latest episode resolution */
+
+test('the latest-aired rail gives the episode number a ?ep=latest link means', async () => {
+  const { api, sandbox } = loadQueue(null, (url) => {
+    if (url.includes('/home/latest-aired')) {
+      return { data: { data: [
+        { anime_id: 'welsh-shedar', title: { romaji: 'Aoki Denshou' }, duration: '23m',
+          cover_image: { large: 'https://img/cover.jpg' },
+          episode: { episode_number: 7 } },
+        { anime_id: 'no-episode', title: {}, episode: {} }
+      ] } };
+    }
+    return { status: 404 };
+  });
+
+  const hit = await api.resolveLatestEpisode('welsh-shedar');
+  assert.equal(hit.ep, 7, 'the number the rail advertises, not 1');
+  assert.equal(hit.meta.duration, 23);
+
+  const first = sandbox.fetch;
+  let calls = 0;
+  sandbox.fetch = async (...args) => { calls += 1; return first(...args); };
+  await api.resolveLatestEpisode('welsh-shedar');
+  assert.equal(calls, 0, 'the rail is cached for a minute');
+});
+
+test('a title missing from the rail falls back to its own detail', async () => {
+  const { api } = loadQueue(null, (url) => {
+    if (url.includes('/home/latest-aired')) return { data: { data: [] } };
+    if (url.includes('/api/v1/anime/older-show')) return { data: { last_episode: 24 } };
+    return { status: 404 };
+  });
+
+  const hit = await api.resolveLatestEpisode('older-show');
+  assert.equal(hit.ep, 24);
+  assert.equal(hit.meta, null);
+});
+
+test('an unresolvable latest episode is reported, never guessed as 1', async () => {
+  const { api } = loadQueue(null, () => ({ status: 500 }));
+  assert.equal(await api.resolveLatestEpisode('nothing-known'), null);
 });
 
 test('title keys ignore case, punctuation and spacing', () => {

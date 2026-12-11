@@ -821,54 +821,15 @@
 
   /* ---------------------------------------------------------------- settings */
 
-  /* The gear opens popup.html — the same page as the toolbar popup — in an
-   * iframe under the button, so the extension doesn't need to be pinned.
-   * popup.js reports its height and Esc back over postMessage. */
-  let settingsFrame = null;
-  let settingsWired = false;
-
-  function placeSettings(btn) {
-    if (!settingsFrame) return;
-    const r = btn && btn.isConnected ? btn.getBoundingClientRect() : null;
-    const top = r ? r.bottom + 8 : 64;
-    const w = Math.min(340, innerWidth - 16);
-    const left = r ? Math.min(Math.max(8, r.right - w), innerWidth - w - 8) : innerWidth - w - 8;
-    settingsFrame.style.top = `${top}px`;
-    settingsFrame.style.left = `${left}px`;
-    settingsFrame.style.width = `${w}px`;
-    settingsFrame.style.maxHeight = `${innerHeight - top - 12}px`;
-  }
-
-  function toggleSettings(btn) {
-    if (settingsFrame) { closeOverlay(); return; }
-    wireSettings();
-    closeOverlay();
-    openOverlay();
-    /* A menu, not a modal: keep the page scrollbar so nothing shifts under it. */
-    document.documentElement.style.removeProperty('overflow');
-    overlay.classList.add('settings');
-    settingsFrame = document.createElement('iframe');
-    settingsFrame.className = 'settings-frame';
-    settingsFrame.title = 'Better Re:ANIME settings';
-    settingsFrame.src = chrome.runtime.getURL('popup.html');
-    overlay.appendChild(settingsFrame);
-    placeSettings(btn);
-    settingsFrame.addEventListener('load', () => { try { settingsFrame.focus(); } catch {} });
-  }
-
-  function wireSettings() {
-    if (settingsWired) return;
-    settingsWired = true;
-    const extOrigin = new URL(chrome.runtime.getURL('')).origin;
-    window.addEventListener('message', (e) => {
-      if (!settingsFrame || e.source !== settingsFrame.contentWindow || e.origin !== extOrigin) return;
-      const d = e.data || {};
-      if (d.type === 'bra-popup-size' && d.height > 0) settingsFrame.style.height = `${Math.ceil(d.height)}px`;
-      else if (d.type === 'bra-popup-close') closeOverlay();
-    });
-    window.addEventListener('resize', () => {
-      if (settingsFrame && settingsFrame.isConnected) placeSettings(document.getElementById(SETTINGS_BTN_ID));
-    });
+  /* The gear opens the settings sheet owned by settings-host.js — the same
+   * surface the site's own Settings button and the toolbar icon open, so there
+   * is one menu, not a second popup wedged under the button. */
+  function toggleSettings() {
+    if (window.__raSettings && typeof window.__raSettings.open === 'function') {
+      window.__raSettings.open('random');
+      return;
+    }
+    try { window.open(chrome.runtime.getURL('settings.html'), '_blank'); } catch {}
   }
 
   function renderLoading() {

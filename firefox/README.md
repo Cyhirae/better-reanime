@@ -17,8 +17,8 @@ node tools/build.mjs firefox    # dist/firefox/ + dist/better-reanime-firefox-<v
 node tools/build.mjs            # both Firefox and Chromium
 ```
 
-The build copies the shared runtime files (`manifest.json` excepted, `popup.*`,
-`random.*`, `lib/`, `themes/`, `icons/`, `LICENSE`), overlays the two files
+The build copies the shared runtime files (`manifest.json` excepted, `settings*`,
+`random.*`, `queue.*`, `lib/`, `themes/`, `icons/`, `LICENSE`), overlays the two files
 above, checks every path the manifest references, and writes a zip with
 `manifest.json` at its root. `dist/` is gitignored — releases attach the zip.
 
@@ -37,10 +37,11 @@ above, checks every path the manifest references, and writes a zip with
 | Scrollbars | `::-webkit-scrollbar*` in the skins | `themes/firefox.css`: `scrollbar-width` / `scrollbar-color` derived from each skin's `--bra-*` palette |
 | Player slider | `::-webkit-slider-thumb` | `::-moz-range-thumb` / `-track` / `-progress` |
 | Storage | `chrome.storage.local` | same `chrome.*` API; Gecko ships the callback-style aliases, so no code change |
-| Settings iframe | `chrome-extension://…/popup.html` | `moz-extension://…/popup.html` via `web_accessible_resources`; the framed page keeps its content-script API subset, so `storage` and `runtime.getURL` work |
+| Settings sheet | `chrome-extension://…/settings.html` in the overlay | `moz-extension://…/settings.html` via `web_accessible_resources`; the framed page keeps its extension API subset, so `storage` and `runtime.getURL` work |
+| Toolbar icon | `background.service_worker` | same `background.js`, declared as `background.scripts` (Gecko has no MV3 service workers) |
 
-Everything else — the theme registry, the skins, the random picker, the popup
-markup — is byte-identical to the Chromium build.
+Everything else — the theme registry, the skins, the random picker, the settings
+sheet — is byte-identical to the Chromium build.
 
 ## Verified
 
