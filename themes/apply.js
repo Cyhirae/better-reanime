@@ -43,12 +43,15 @@
   const ANIM_ATTR = 'data-bra-anim';
   const OUR_CLASSES = ['xmas', 'xmas-arrive', 'xmas-swap', 'xf-caps'];
 
-  /* 1.6.0 extras. lib/features.js runs before this script in the manifest, so
-   * the switches are already registered; they only change how the site is
-   * dressed, never which theme is stored. */
-  const FEAT = window.__braFeatures || null;
-  let features = FEAT ? FEAT.defaults() : null;
-  const featOn = (id) => !!(FEAT && features && FEAT.isOn(features, id));
+  /* 1.6.0 extras. lib/features.js is registered by the *second* content
+   * script (document_idle), so `window.__braFeatures` is still empty when this
+   * document_start script runs — capturing it here is why every skin switch
+   * did nothing on the live site while the harness (which loads the registry
+   * first) worked. The API is therefore looked up lazily, and the switches are
+   * bound as soon as the idle script lands (see bindFeatures). */
+  let features = null;
+  const featApi = () => window.__braFeatures || null;
+  const featOn = (id) => { const api = featApi(); return !!(api && features && api.isOn(features, id)); };
 
   const EXTRAS_CSS_ID = 'bra-extras-css';
   const CUSTOM_CSS_ID = 'bra-custom-css';
@@ -58,9 +61,12 @@
   let rawTheme = 'default';   // what the user picked
   let anim = 'on';
 
-  /* The seasonal pick: a stored theme is only lent to the calendar when the
-   * switch is on. "Site default" is never overridden — that choice means "do
-   * not skin the site". */
+  /* The seasonal pick: while the switch is on, the calendar decides — even
+   * over an explicit skin and even over "Site default". That is the whole
+   * promise of the switch ("dress the site for the season, whatever I picked
+   * last"), and the old rule skipped it for "Site default", so the one setup
+   * most people run — never pick a skin — saw nothing happen. Turning the
+   * switch off returns whatever skin is stored, "Site default" included. */
   function seasonalTheme() {
     const month = new Date().getMonth() + 1;
     if (month === 10) return 'halloween';
@@ -74,7 +80,6 @@
   function resolveTheme(stored) {
     const base = BRA.normalize(stored);
     if (!featOn('autoTheme')) return base;
-    if (base === 'default') return base;
     return BRA.normalize(seasonalTheme() || base);
   }
 
@@ -342,6 +347,8 @@
     if (link) link.remove();
     const fxBase = document.getElementById(FX_CSS_ID);
     if (fxBase) fxBase.remove();
+    const custom = document.getElementById(CUSTOM_CSS_ID);
+    if (custom) custom.remove();
     restoreLogo();
     restoreFooterLogo();
     dropLogoTint();
@@ -349,6 +356,10 @@
     if (fx) fx.remove();
     const root = document.documentElement;
     for (const key of Object.keys(BRA.vars('default'))) root.style.removeProperty(key);
+    // the generated palette lives in inline properties, not in BRA.vars() —
+    // leaving them behind tinted the next skin with the last palette
+    root.style.removeProperty('--bra-custom-acc');
+    root.style.removeProperty('--bra-custom-bg');
   }
 
   /* Only remove classes that exist: classList.remove() rewrites the class
@@ -577,7 +588,12 @@
     if (!root) return;
     let style = document.getElementById(CUSTOM_CSS_ID);
 
-    if (theme !== 'custom') { if (style) style.remove(); return; }
+    if (theme !== 'custom') {
+      if (style) style.remove();
+      root.style.removeProperty('--bra-custom-acc');
+      root.style.removeProperty('--bra-custom-bg');
+      return;
+    }
 
     const on = featOn('customSkin');
     const acc = on && features ? features.customAccent : '#8dff2e';
@@ -652,14 +668,20 @@
     try { sessionStorage.setItem(ADULT_CACHE_KEY, JSON.stringify(adultMap || {})); } catch {}
   }
 
+  /* A card is a card: browsing grids link to /anime/<id>, the Latest Episodes
+   * rail links to /watch/<id>?ep=N. Both carry the title id in the path, so one
+   * pattern covers them — the second shape used to be skipped entirely, which
+   * is why 18+ covers stayed sharp on the episode rows. */
+  const CARD_SELECTOR = 'a[href*="/anime/"], a[href*="/watch/"]';
+
   function cardAnimeId(anchor) {
-    const m = /\/anime\/([^/?#]+)/.exec(anchor.getAttribute('href') || '');
+    const m = /\/(?:anime|watch)\/([^/?#]+)/.exec(anchor.getAttribute('href') || '');
     return m ? decodeURIComponent(m[1]) : '';
   }
 
   function markAdultCards() {
     const map = adultCache();
-    for (const anchor of document.querySelectorAll('a[href*="/anime/"]')) {
+    for (const anchor of document.querySelectorAll(CARD_SELECTOR)) {
       if (!anchor.querySelector('img')) continue;
       const id = cardAnimeId(anchor);
       if (!id) continue;
@@ -672,7 +694,7 @@
     if (adultBusy) return;
     const map = adultCache();
     const ids = [];
-    for (const anchor of document.querySelectorAll('a[href*="/anime/"]')) {
+    for (const anchor of document.querySelectorAll(CARD_SELECTOR)) {
       if (!anchor.querySelector('img')) continue;
       const id = cardAnimeId(anchor);
       if (!id || id in map || ids.includes(id)) continue;
@@ -770,6 +792,9 @@
       if (root.hasAttribute('data-bra-theme')) root.removeAttribute('data-bra-theme');
       ensureCss(LINK_ID, 'themes/xmas.css');
       ensureFx(FX.xmas);
+      /* the seasonal pick resolves to this branch, so the page extras have to be
+       * applied here too or dim/compact/blur would only work off-season */
+      applyExtras();
       return;
     }
 
@@ -791,13 +816,31 @@
 
   /* ------------------------------------------------------------------- apply */
 
+  /* lib/features.js lives in the document_idle content script, so it is not on
+   * the page yet when this script paints the first frame. Bind once it lands:
+   * an idle script registers a few hundred milliseconds after document_start,
+   * and until then `features` stays null so every switch reads as off rather
+   * than throwing. */
+  let featBound = false;
+
+  function bindFeatures() {
+    const api = featApi();
+    if (!api || featBound) return !!api;
+    featBound = true;
+    api.get().then((next) => { features = next; apply(rawTheme); }).catch(() => {});
+    api.watch((next) => { features = next; apply(rawTheme); });
+    return true;
+  }
+
   function apply(next) {
     rawTheme = next;
     theme = resolveTheme(next);
     const root = document.documentElement;
     if (!root) return;
 
-    try { localStorage.setItem(CACHE_KEY, theme); } catch {}
+    // cache the pick, not the resolved skin: writing the seasonal skin here
+    // made the next boot believe the user had chosen it by hand
+    try { localStorage.setItem(CACHE_KEY, rawTheme); } catch {}
 
     // extension-owned CSS variables (header buttons, any injected markup)
     const vars = BRA.vars(theme);
@@ -867,19 +910,20 @@
     let cached = 'default';
     try { cached = BRA.normalize(localStorage.getItem(CACHE_KEY)); } catch {}
     apply(cached);
-    theme = cached;
 
     BRA.get().then((stored) => { if (stored !== rawTheme) apply(stored); });
     BRA.watch((next) => apply(next));
 
     /* The seasonal switch, dim, compact grid and the cover blur are read from
      * their own storage object; re-applying the theme re-reads them, so a
-     * switch flipped in the popup lands without a reload. */
-    if (FEAT) {
-      FEAT.get().then((next) => { features = next; apply(rawTheme); }).catch(() => {});
-      FEAT.watch((next) => { features = next; apply(rawTheme); });
-    } else {
-      applyExtras();
+     * switch flipped in the popup lands without a reload. The registry is not
+     * on the page yet (see bindFeatures), so poll for it briefly — one idle
+     * script load later — rather than silently doing nothing for the session. */
+    if (!bindFeatures()) {
+      let tries = 0;
+      const timer = setInterval(() => {
+        if (bindFeatures() || ++tries > 40) clearInterval(timer);
+      }, 250);
     }
 
     BRA.getAnim().then((stored) => { if (stored !== anim) applyAnim(stored); });

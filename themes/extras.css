@@ -13,11 +13,17 @@
 
 /* ------------------------------------------------------------------- night dim */
 
+/* The site stacks its own chrome very high: measured on reanime.cz the header
+ * is `position: fixed; z-index: 10000`, the bottom nav 5000 and the page
+ * content 10. A veil at z 30 therefore sat *under* the poster grid's own
+ * layers — the attribute landed, the overlay stayed invisible. 6000 is the
+ * only band that is above every content layer and still below the header, so
+ * only the page dims and the header keeps its contrast. */
 html[data-bra-dim] body::after {
   content: "";
   position: fixed;
   inset: 0;
-  z-index: 30;
+  z-index: 6000;
   pointer-events: none;
   background: #000;
   opacity: var(--bra-dim, 0.2);
@@ -30,12 +36,20 @@ html[data-bra-dim]:is([data-bra-watch]) body::after { display: none; }
 
 /* --------------------------------------------------------------- compact grid */
 
-html[data-bra-compact] main :is(.grid, [class*="grid-cols"]) {
-  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)) !important;
+/* The site's poster wall is `grid grid-cols-1 gap-6 … grid-cols-2 sm:grid-cols-4
+ * md:grid-cols-5 lg:grid-cols-6`. Matching `[class*="grid-cols"]` alone also
+ * caught the hero rows (`md:grid-cols-[1fr_1fr]`), which broke the landing page
+ * into narrow slivers. So a grid only counts as a poster wall when it holds
+ * card links *and* has more than five cells: a hero row has one or two even
+ * though it links to a title. auto-fill then beats the breakpoint classes
+ * (they are not !important) and lands eight columns at 1180px where the site
+ * shows six. */
+html[data-bra-compact] main :is(.grid, [class*="grid-cols"]):has(a[href*="/anime/"], a[href*="/watch/"]):has(> *:nth-child(6)) {
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)) !important;
   gap: 10px !important;
 }
 
-html[data-bra-compact] main :is(.grid, [class*="grid-cols"]) > * {
+html[data-bra-compact] main :is(.grid, [class*="grid-cols"]):has(a[href*="/anime/"], a[href*="/watch/"]):has(> *:nth-child(6)) > * {
   min-width: 0;
 }
 

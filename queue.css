@@ -88,6 +88,28 @@
   opacity: 1;
 }
 
+/* a lookup is in flight (quick-search rows resolve their id first) */
+.rq-add[data-busy="1"] {
+  opacity: 1;
+  cursor: progress;
+}
+
+.rq-add[data-busy="1"] svg { opacity: 0.3; }
+
+.rq-add[data-busy="1"]::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: inherit;
+  animation: rq-spin 0.7s linear infinite;
+}
+
+@keyframes rq-spin {
+  to { rotate: 1turn; }
+}
+
 /* wide result rows (search modal): sit at the right edge, vertically centred */
 .rq-add.rq-add-row {
   top: 50%;
@@ -97,6 +119,207 @@
 
 .rq-host:hover .rq-add.rq-add-row {
   transform: translateY(-50%);
+}
+
+/* quick-search rows carry a chevron at the right edge: stay clear of it */
+.rq-add.rq-add-search {
+  /* In-flow (see scanSearchRows): the title truncates instead of running under
+   * the disc, and the button is visible without hovering a 40px row. */
+  position: static;
+  transform: none;
+  flex: none;
+  margin-left: 8px;
+  opacity: 0.8;
+}
+
+li.search-row:hover .rq-add.rq-add-search,
+.rq-add.rq-add-search:focus-visible {
+  opacity: 1;
+}
+
+/* touch: no hover to reveal the button */
+@media (hover: none) {
+  .rq-add { opacity: 1; transform: none; }
+  .rq-add.rq-add-row { transform: translateY(-50%); }
+}
+
+/* --------------------------------------------------------------- skins
+ *
+ * Each skin paints the site's watchlist disc with its own geometry. The queue
+ * button sits beside that disc, so it copies the same radius, border, fill,
+ * ink and hover from the skin so the two read as one control. Rules are
+ * prefixed with :root on <html>, like the skins themselves, which also keeps
+ * them ahead of the neutral .rq-add defaults above. */
+
+/* sakura — round, pink ink on deep plum */
+html[data-bra-theme="sakura"]:root .rq-add {
+  border: 1px solid oklch(.80 .13 352 / .38);
+  border-radius: 999px;
+  background: rgb(43 7 20 / .74);
+  color: #ffd6e6;
+  box-shadow: 0 2px 10px rgb(10 3 8 / .4);
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+
+html[data-bra-theme="sakura"]:root .rq-add:hover,
+html[data-bra-theme="sakura"]:root .rq-add:focus-visible {
+  background: var(--sk-deep, #c2416d);
+  border-color: #ffd0e2;
+  color: #fff;
+  box-shadow: 0 0 14px oklch(.80 .13 352 / .55);
+}
+
+html[data-bra-theme="sakura"]:root .rq-add[data-added="1"] {
+  background: var(--sk-deep, #c2416d);
+  border-color: #ffd0e2;
+  color: #fff;
+}
+
+/* matsuri — round, lantern gold on midnight navy */
+html[data-bra-theme="matsuri"]:root .rq-add {
+  border: 1px solid oklch(.82 .13 78 / .38);
+  border-radius: 50%;
+  background: rgb(8 15 28 / .76);
+  color: var(--ma-lantern, #ffc46b);
+  box-shadow: 0 2px 10px rgb(3 6 14 / .45);
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+
+html[data-bra-theme="matsuri"]:root .rq-add:hover,
+html[data-bra-theme="matsuri"]:root .rq-add:focus-visible {
+  background: var(--ma-shu, #e2483c);
+  border-color: var(--ma-paper, #fff4dc);
+  color: #fff3e8;
+  box-shadow: 0 0 14px oklch(.82 .13 78 / .5);
+}
+
+html[data-bra-theme="matsuri"]:root .rq-add[data-added="1"] {
+  background: var(--ma-shu, #e2483c);
+  border-color: var(--ma-paper, #fff4dc);
+  color: #fff3e8;
+}
+
+/* momiji — round, maple gold on roasted brown */
+html[data-bra-theme="momiji"]:root .rq-add {
+  border: 1px solid oklch(.74 .17 38 / .4);
+  border-radius: 50%;
+  background: rgb(36 16 10 / .76);
+  color: var(--mj-gold, #ffb066);
+  box-shadow: 0 2px 10px rgb(8 4 2 / .45);
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+
+html[data-bra-theme="momiji"]:root .rq-add:hover,
+html[data-bra-theme="momiji"]:root .rq-add:focus-visible {
+  background: var(--mj-rust, #c8411c);
+  border-color: #ffd9b0;
+  color: #fff6ea;
+  box-shadow: 0 0 14px oklch(.74 .17 38 / .5);
+}
+
+html[data-bra-theme="momiji"]:root .rq-add[data-added="1"] {
+  background: var(--mj-rust, #c8411c);
+  border-color: #ffd9b0;
+  color: #fff6ea;
+}
+
+/* hatsumode — soft 6px square, gold leaf on black lacquer */
+html[data-bra-theme="hatsumode"]:root .rq-add {
+  border: 1px solid oklch(.82 .13 82 / .5);
+  border-radius: 6px;
+  background: rgb(29 13 11 / .78);
+  color: var(--hs-gold, #f5c96a);
+  box-shadow: 0 2px 10px rgb(8 2 1 / .45);
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+
+html[data-bra-theme="hatsumode"]:root .rq-add:hover,
+html[data-bra-theme="hatsumode"]:root .rq-add:focus-visible {
+  background: var(--hs-gold, #f5c96a);
+  border-color: var(--hs-gold-hi, #fff3d0);
+  color: #3a1408;
+  box-shadow: 0 0 14px oklch(.82 .13 82 / .55);
+}
+
+html[data-bra-theme="hatsumode"]:root .rq-add[data-added="1"] {
+  background: var(--hs-gold, #f5c96a);
+  border-color: var(--hs-gold-hi, #fff3d0);
+  color: #3a1408;
+}
+
+/* cyberpunk — 1px registration square with an offset magenta slip */
+html[data-bra-theme="cyberpunk"]:root .rq-add {
+  border: 1px solid oklch(.86 .16 195 / .65);
+  border-radius: 1px;
+  background: rgb(6 7 13 / .84);
+  color: var(--cy-cyan, #34e8ff);
+  box-shadow: 2px 2px 0 0 oklch(.66 .26 342 / .65);
+  transition: background-color .18s ease, color .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+
+html[data-bra-theme="cyberpunk"]:root .rq-add:hover,
+html[data-bra-theme="cyberpunk"]:root .rq-add:focus-visible {
+  background: var(--cy-magenta, #ff2ea6);
+  border-color: #ffd0e8;
+  color: var(--cy-ink, #04121a);
+  box-shadow: 0 0 14px oklch(.66 .26 342 / .7);
+}
+
+html[data-bra-theme="cyberpunk"]:root .rq-add[data-added="1"] {
+  background: var(--cy-cyan, #34e8ff);
+  border-color: #bff6ff;
+  color: var(--cy-ink, #04121a);
+  box-shadow: 2px 2px 0 0 oklch(.66 .26 342 / .85);
+}
+
+/* manga — paper square, ink border, printed offset and a 1deg tilt */
+html[data-bra-theme="manga"]:root .rq-add {
+  border: 1.5px solid var(--mg-ink, #0b0b0c);
+  border-radius: 0;
+  background: var(--mg-paper, #f2f2f2);
+  color: var(--mg-ink, #0b0b0c);
+  rotate: 1deg;
+  box-shadow: 2px 2px 0 0 rgb(242 242 242 / .22);
+  transition: background-color .16s ease, color .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+
+html[data-bra-theme="manga"]:root .rq-add:hover,
+html[data-bra-theme="manga"]:root .rq-add:focus-visible {
+  background: var(--mg-red, #e02b2b);
+  border-color: var(--mg-red, #e02b2b);
+  color: #fff;
+  box-shadow: 3px 3px 0 0 rgb(224 43 43 / .35);
+}
+
+html[data-bra-theme="manga"]:root .rq-add[data-added="1"] {
+  background: var(--mg-red, #e02b2b);
+  border-color: var(--mg-ink, #0b0b0c);
+  color: #fff;
+  box-shadow: 3px 3px 0 0 rgb(224 43 43 / .35);
+}
+
+/* ghibli — round cream lozenge with sage ink */
+html[data-bra-theme="ghibli"]:root .rq-add {
+  border: 1px solid oklch(.80 .08 148 / .45);
+  border-radius: 50%;
+  background: rgb(243 230 200 / .92);
+  color: #2d3a26;
+  box-shadow: 0 2px 10px rgb(6 10 6 / .45);
+  transition: background-color .24s ease, color .24s ease, border-color .24s ease, box-shadow .24s ease;
+}
+
+html[data-bra-theme="ghibli"]:root .rq-add:hover,
+html[data-bra-theme="ghibli"]:root .rq-add:focus-visible {
+  background: var(--gb-cream, #f3e6c8);
+  border-color: var(--gb-sage, #a8c79a);
+  color: var(--gb-ink, #101a0e);
+  box-shadow: 0 0 16px oklch(.86 .06 92 / .4);
+}
+
+html[data-bra-theme="ghibli"]:root .rq-add[data-added="1"] {
+  background: var(--gb-sage, #a8c79a);
+  border-color: var(--gb-cream, #f3e6c8);
+  color: var(--gb-ink, #101a0e);
 }
 
 /* ------------------------------------------------------------- modal shell */

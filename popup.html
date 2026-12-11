@@ -170,7 +170,7 @@
 
   /* ----------------------------------------------------------------- tabs */
   .tabs {
-    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
     margin: 0 12px 10px; padding: 3px;
     background: color-mix(in oklch, var(--panel-b) 90%, black);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06);
@@ -335,7 +335,7 @@
   }
   .hint b { color: rgba(255, 255, 255, .38); font-weight: 800; }
 
-  /* -------------------------------------------------------------- extras */
+  /* ------------------------------------------------------------- controls */
   .range-row { display: grid; gap: 2px; padding: 2px 11px 9px; }
   .range-row input[type="range"] {
     width: 100%; margin: 4px 0 2px; accent-color: var(--acc);
@@ -364,12 +364,20 @@
     width: 38px; height: 26px; padding: 0; border: 0; cursor: pointer;
     background: transparent; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2);
   }
-  .color-row span { font-size: 11px; color: rgba(255,255,255,.6); }
   .color-row code { margin-left: auto; font-size: 9.5px; color: rgba(255,255,255,.34); }
 
-  .feat-row { display: grid; gap: 3px; padding: 8px 11px 4px; }
+  /* ------------------------------------------------------- feature switches */
+  /* One switch per row: name and control on one line, the registry's note
+     underneath. The range and colour controls take the full width. */
+  .feat-row {
+    display: grid; grid-template-columns: 1fr auto; align-items: center;
+    gap: 4px 10px; padding: 7px 11px 5px;
+  }
   .feat-row .feat-name { font-size: 11.5px; font-weight: 650; color: rgba(255,255,255,.86); }
-  .feat-row .feat-note { font-size: 9.5px; line-height: 1.5; color: rgba(255,255,255,.36); }
+  .feat-row .feat-note { grid-column: 1 / -1; font-size: 9.5px; line-height: 1.45; color: rgba(255,255,255,.36); }
+  .feat-row .chip { min-width: 46px; padding: 6px 10px; }
+  .feat-row .range-row,
+  .feat-row .color-row { grid-column: 1 / -1; padding: 0; }
 
   [hidden] { display: none !important; }
 </style>
@@ -389,13 +397,12 @@
         </svg>
       </span>
       <h1>Better Re:ANIME</h1>
-      <span class="ver">v1.6.0</span>
+      <span class="ver">v1.6.1</span>
     </div>
 
     <nav class="tabs" role="tablist">
       <button type="button" role="tab" id="tab-btn-random" aria-selected="true" aria-controls="tab-random" data-tab="random"><span class="dot"></span>Random</button>
       <button type="button" role="tab" id="tab-btn-themes" aria-selected="false" aria-controls="tab-themes" data-tab="themes"><span class="dot"></span>Themes</button>
-      <button type="button" role="tab" id="tab-btn-extras" aria-selected="false" aria-controls="tab-extras" data-tab="extras"><span class="dot"></span>Extras</button>
     </nav>
 
     <section id="tab-random" role="tabpanel" aria-labelledby="tab-btn-random">
@@ -419,6 +426,9 @@
         <div class="p-lbl" style="padding-top: 5px;">Minimum rating</div>
         <div class="chips" id="chips"></div>
       </section>
+
+      <!-- dice switches from lib/features.js: the panels below appear with them -->
+      <div id="switch-dice"></div>
 
       <section class="panel" id="panel-genres">
         <div class="p-lbl">Genres<span class="n" id="genre-count">any</span></div>
@@ -486,16 +496,12 @@
       </section>
       <div id="themes"></div>
       <p class="theme-note" style="margin: 2px 12px 10px;">Applied to the site header, cards and player chrome, and to the random card, header buttons and this panel. Pick <b>Site default</b> to hand the look back to the site.</p>
+
+      <!-- skin switches from lib/features.js, including the palette colours -->
+      <div id="switch-skins"></div>
+
       <div class="foot">
         <span id="theme-status">Saved as you pick</span>
-      </div>
-    </section>
-
-    <section id="tab-extras" role="tabpanel" aria-labelledby="tab-btn-extras" hidden>
-      <p class="sub">Optional behaviour added in 1.6.0. Each switch is independent — with everything off the extension does what 1.5.0 did, plus the queue.</p>
-      <div id="extras"></div>
-      <div class="foot">
-        <span id="extras-status">Saved as you change</span>
       </div>
     </section>
   </div>

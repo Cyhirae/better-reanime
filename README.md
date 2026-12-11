@@ -64,7 +64,8 @@ writes. Halloween is listed with the official set; the skin itself is this repos
 A queue of episodes that plays across shows, so a night's watching is one click from the first episode.
 
 - **Add from anywhere** — every poster card (browse grids, Continue Watching, related series) and
-  every row of the site's search window has a queue button. It opens the episode picker: sub/dub,
+  every row of the site's search window has a queue button; the **Latest Episodes** cards queue the
+  episode they show in one click, without opening the picker. It opens the episode picker: sub/dub,
   **All**, **First 12**, a **from–to range**, or tick individual episodes (filler/recap badges, and
   rows the chosen language cannot play are disabled). Movies add a single item.
 - **Its own header button** — sits with the dice, history and gear. The badge counts what is left;
@@ -78,7 +79,8 @@ A queue of episodes that plays across shows, so a night's watching is one click 
 
 ### ✨ Extras
 
-Optional behaviour, each with its own switch in the popup's **Extras** tab. With every switch off the
+Optional behaviour, each with its own switch in the popup: the dice switches sit in **Random** with
+the picker settings, the skin ones in **Themes** under the skin list. With every switch off the
 extension behaves exactly like 1.5.0.
 
 **Dice & discovery** (on by default — they are extra options in the picker)
@@ -98,7 +100,7 @@ extension behaves exactly like 1.5.0.
 
 | Extras | What it adds |
 | --- | --- |
-| **Seasonal auto theme** | Switches the skin by date: October Halloween, December Christmas, April Sakura, August Matsuri, November Momiji. "Site default" is never overridden. |
+| **Seasonal auto theme** | Switches the skin by date: October Halloween, December Christmas, April Sakura, August Matsuri, November Momiji. While it is on it wins over the stored pick; switch it off to get your own choice back. |
 | **Night dim** | One slider dimming every skin for late-night browsing; the watch page keeps its picture bright. |
 | **Blur 18+ covers** | Adult covers stay blurred until hover. Ratings are fetched once per title and cached. |
 | **Compact grid** | More posters per row on browsing pages. |

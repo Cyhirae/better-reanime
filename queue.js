@@ -2,9 +2,13 @@
  *
  * A personal queue of episodes that plays across shows. Three surfaces:
  *
- *   • a queue button on every anime card (browse grids, Continue Watching,
- *     related series) and on the rows of the site's search window, which opens
- *     the episode picker;
+ *   • a queue button on every series card (browse grids, related series),
+ *     which opens the episode picker — and on Latest Episodes / Continue
+ *     Watching cards, which already point at one episode (`/watch/<id>?ep=N`)
+ *     and are queued directly, without the picker;
+ *   • the same button on the rows of the site's quick-search window, which
+ *     resolve their title to an id through /api/v1/search and then open the
+ *     picker (the rows carry no anchor and no id);
  *   • a queue button in the header that lists what is queued, lets items be
  *     reordered or removed, and starts playback;
  *   • the watch page, which is told to follow the queue: while a run is active
@@ -67,6 +71,24 @@
   };
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  /** Escape text that goes into a toast (titles come from the page). */
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, (c) => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+  }
+
+  /** Loose title key: case, punctuation, accents and spacing ignored. */
+  function titleKey(value) {
+    return String(value == null ? '' : value)
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[\u2018\u2019\u02bc]/g, "'")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+  }
 
   /* ------------------------------------------------------------------ model */
 
@@ -471,6 +493,7 @@
   }
 
   function renderBadge() {
+    syncCardStates();
     const btn = document.getElementById(BTN_ID);
     if (!btn) return;
     const remaining = state.running
@@ -494,11 +517,28 @@
   /* ------------------------------------------------------------ card buttons */
 
   const CARD_ATTR = 'data-rq-card';
+  const WATCH_ATTR = 'data-rq-watch';
+  const SEARCH_ATTR = 'data-rq-search';
 
   function animeIdFromHref(href) {
     if (!href) return '';
     const m = /\/anime\/([^/?#]+)/.exec(href);
     return m ? decodeURIComponent(m[1]) : '';
+  }
+
+  /** `/watch/<id>?ep=<n>&lang=<sub|dub>` — the href the site's cards use. */
+  function watchFromHref(href) {
+    if (!href) return null;
+    const m = /\/watch\/([^/?#]+)/.exec(href);
+    if (!m) return null;
+    const q = /\?([^#]*)/.exec(href);
+    const params = new URLSearchParams(q ? q[1] : '');
+    const ep = Number(params.get('ep') || 1);
+    return {
+      id: decodeURIComponent(m[1]),
+      ep: Number.isFinite(ep) && ep > 0 ? Math.floor(ep) : 1,
+      lang: params.get('lang') === 'dub' ? 'dub' : 'sub'
+    };
   }
 
   function cardMeta(anchor) {
@@ -510,18 +550,31 @@
     };
   }
 
+  /** A card is a poster/link we can hang the button on, not header chrome. */
+  function usableCard(anchor) {
+    if (!anchor.querySelector('img')) return false;
+    if (anchor.closest('#ra-queue-panel, .rq-stage, header, nav, footer')) return false;
+    return true;
+  }
+
+  function placeButton(anchor, btn) {
+    const cs = getComputedStyle(anchor);
+    if (cs.position === 'static') anchor.style.position = 'relative';
+    anchor.classList.add('rq-host');
+    anchor.appendChild(btn);
+    /* wide rows (Continue Watching strips) take the edge position; posters
+     * keep the top-right corner. Images often have no layout yet at inject
+     * time, so measure again on the next frame and by refineRowButtons(). */
+    requestAnimationFrame(() => measureCard(btn));
+  }
+
   function scanCards() {
     const anchors = document.querySelectorAll(`a[href*="/anime/"]:not([${CARD_ATTR}])`);
     for (const anchor of anchors) {
       anchor.setAttribute(CARD_ATTR, '1');
-      if (!anchor.querySelector('img')) continue;
+      if (!usableCard(anchor)) continue;
       const id = animeIdFromHref(anchor.getAttribute('href'));
       if (!id) continue;
-      if (anchor.closest('#ra-queue-panel, .rq-stage')) continue;
-
-      const cs = getComputedStyle(anchor);
-      if (cs.position === 'static') anchor.style.position = 'relative';
-      anchor.classList.add('rq-host');
 
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -534,13 +587,200 @@
         e.stopPropagation();
         openPicker(id, cardMeta(anchor));
       });
-      anchor.appendChild(btn);
-
-      /* wide rows (search results, Continue Watching strips) take the edge
-       * position; posters keep the top-right corner. Measured again by
-       * refineRowButtons(): images often have no layout yet at inject time. */
-      requestAnimationFrame(() => measureCard(btn));
+      placeButton(anchor, btn);
     }
+  }
+
+  /* Latest Episodes / Continue Watching cards already point at one episode.
+   * Queuing that episode needs no picker: parse the href and store one item. */
+  function scanWatchCards() {
+    const anchors = document.querySelectorAll(`a[href*="/watch/"]:not([${WATCH_ATTR}])`);
+    for (const anchor of anchors) {
+      anchor.setAttribute(WATCH_ATTR, '1');
+      if (!usableCard(anchor)) continue;
+      if (anchor.querySelector('.rq-add')) continue;
+      const loc = watchFromHref(anchor.getAttribute('href'));
+      if (!loc) continue;
+      /* Only cards: an episode-list chip or a "resume" link is not a card.
+       * Every AnimeCard the site renders carries a title element. The watch
+       * page's own episode list (a.ep-card) is a full-width row with a date
+       * column at the right edge — a disc there would sit on the date, and the
+       * row already is the episode. */
+      if (anchor.matches('.ep-card') || anchor.closest('.ep-card')) continue;
+      if (!anchor.querySelector('[data-anime-title], h4, h3')) continue;
+      const meta = cardMeta(anchor);
+      if (!meta.title || meta.title === 'Untitled') continue;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'rq-add rq-add-ep';
+      btn.dataset.rqEp = `${loc.id}|${loc.ep}`;
+      btn.title = `Queue episode ${loc.ep}`;
+      btn.setAttribute('aria-label', `Queue episode ${loc.ep} of ${meta.title}`);
+      const queued = state.items.some((it) => it.id === loc.id && it.ep === loc.ep);
+      if (queued) { btn.setAttribute('data-added', '1'); btn.innerHTML = CHECK_SVG; }
+      else btn.innerHTML = PLUS_SVG;
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        addEpisodeFromCard(btn, loc, meta);
+      });
+      placeButton(anchor, btn);
+    }
+  }
+
+  async function addEpisodeFromCard(btn, loc, meta) {
+    if (btn.dataset.busy === '1') return;
+    btn.dataset.busy = '1';
+    let res = { added: 0, dup: 0 };
+    try {
+      res = await addItems([{
+        id: loc.id,
+        ep: loc.ep,
+        lang: loc.lang,
+        title: meta.title,
+        cover: meta.cover
+      }]);
+    } finally {
+      delete btn.dataset.busy;
+    }
+    if (res.added) {
+      toast(`<b>${esc(meta.title)}</b> · EP ${loc.ep} queued.`);
+    } else if (res.dup) {
+      toast(`<b>${esc(meta.title)}</b> · EP ${loc.ep} is already in the queue.`);
+    }
+  }
+
+  /** Keep the direct-add buttons in step with the stored queue. */
+  function syncCardStates() {
+    for (const btn of document.querySelectorAll('.rq-add[data-rq-ep]')) {
+      const [id, ep] = String(btn.dataset.rqEp || '').split('|');
+      if (!id) continue;
+      const queued = state.items.some((it) => it.id === id && it.ep === Number(ep));
+      const marked = btn.hasAttribute('data-added');
+      if (queued === marked) continue;
+      if (queued) { btn.setAttribute('data-added', '1'); btn.innerHTML = CHECK_SVG; }
+      else { btn.removeAttribute('data-added'); btn.innerHTML = PLUS_SVG; }
+    }
+  }
+
+  /* ------------------------------------------------------- quick-search rows */
+
+  /* Rows are `li.search-row[role="option"]` with a cover, a title and a
+   * chevron — no anchor and no id. The id is looked up once per title through
+   * the public search API and remembered for the session. */
+
+  const ID_CACHE_KEY = 'rq_search_ids';
+  const idCache = new Map();
+
+  function readIdCache() {
+    try {
+      const raw = sessionStorage.getItem(ID_CACHE_KEY);
+      const map = raw ? JSON.parse(raw) : null;
+      return map && typeof map === 'object' ? map : {};
+    } catch { return {}; }
+  }
+
+  function writeIdCache(key, id) {
+    const map = readIdCache();
+    map[key] = { id, at: Date.now() };
+    const keys = Object.keys(map);
+    if (keys.length > 240) for (const k of keys.slice(0, keys.length - 240)) delete map[k];
+    try { sessionStorage.setItem(ID_CACHE_KEY, JSON.stringify(map)); } catch {}
+  }
+
+  function rowTitle(row) {
+    const label = (row.getAttribute('aria-label') || '').trim();
+    if (label) return label;
+    const el = row.querySelector('[data-anime-title], h3, h4');
+    return el ? el.textContent.trim() : '';
+  }
+
+  async function resolveAnimeId(title) {
+    const key = titleKey(title);
+    if (!key) return '';
+    if (idCache.has(key)) return idCache.get(key);
+
+    const stored = readIdCache()[key];
+    if (stored && stored.id && Date.now() - Number(stored.at || 0) < 12 * 60 * 60 * 1000) {
+      idCache.set(key, stored.id);
+      return stored.id;
+    }
+
+    const data = await getJSON(`${API}/search?q=${encodeURIComponent(title)}&limit=5`).catch(() => null);
+    const results = (data && Array.isArray(data.results)) ? data.results : [];
+    if (!results.length) return '';
+
+    const names = (row) => {
+      const t = row && row.title;
+      if (!t) return [];
+      if (typeof t === 'string') return [t];
+      return [t.english, t.romaji, t.native].filter((v) => typeof v === 'string' && v);
+    };
+    const hit = results.find((r) => names(r).some((n) => titleKey(n) === key))
+      /* a row may carry a year suffix or drop a subtitle the catalogue keeps */
+      || results.find((r) => names(r).some((n) => {
+        const k = titleKey(n);
+        return k.length > 3 && (k.startsWith(key) || key.startsWith(k));
+      }))
+      || results[0];
+    const id = hit && (hit.anime_id || hit.id);
+    if (!id) return '';
+    const out = String(id);
+    idCache.set(key, out);
+    writeIdCache(key, out);
+    return out;
+  }
+
+  function scanSearchRows() {
+    const rows = document.querySelectorAll(`li.search-row[role="option"]:not([${SEARCH_ATTR}])`);
+    for (const row of rows) {
+      row.setAttribute(SEARCH_ATTR, '1');
+      if (row.closest('#ra-queue-panel, .rq-stage')) continue;
+      if (row.querySelector('.rq-add')) continue;
+      const title = rowTitle(row);
+      if (!title) continue;
+      const img = row.querySelector('img');
+
+      const cs = getComputedStyle(row);
+      if (cs.position === 'static') row.style.position = 'relative';
+      row.classList.add('rq-host');
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'rq-add rq-add-row rq-add-search';
+      btn.title = `Add episodes of ${title} to the queue`;
+      btn.setAttribute('aria-label', `Add ${title} to the queue`);
+      btn.innerHTML = PLUS_SVG;
+      /* the row itself navigates on click; keep our click out of its handlers */
+      for (const type of ['pointerdown', 'mousedown', 'click']) {
+        btn.addEventListener(type, (e) => e.stopPropagation());
+      }
+      btn.addEventListener('click', async (e) => {
+        e.preventDefault();
+        if (btn.dataset.busy === '1') return;
+        btn.dataset.busy = '1';
+        let id = '';
+        try { id = await resolveAnimeId(title); } finally { delete btn.dataset.busy; }
+        if (!id) {
+          toast(`Could not find <b>${esc(title)}</b> in the catalogue.`);
+          return;
+        }
+        openPicker(id, { title, cover: img ? img.currentSrc || img.src : '' });
+      });
+      /* Put the button in the row's flex flow, just before the chevron: an
+       * absolutely positioned disc would sit on top of a long title. As a flex
+       * item the title truncates to make room, like any other trailing control. */
+      const chevron = row.lastElementChild;
+      if (chevron && chevron !== btn && !chevron.querySelector('img')) row.insertBefore(btn, chevron);
+      else row.appendChild(btn);
+    }
+  }
+
+  function scanSurfaces() {
+    scanCards();
+    scanWatchCards();
+    scanSearchRows();
   }
 
   function measureCard(btn) {
@@ -845,7 +1085,6 @@
         if (ep.is_filler) tags.appendChild(el('span', 'rq-pill', 'Filler'));
         if (ep.is_recap) tags.appendChild(el('span', 'rq-pill', 'Recap'));
         if (!playable) tags.appendChild(el('span', 'rq-pill', lang === 'dub' ? 'No dub' : 'Unavailable'));
-        else if (ep.dubbed && lang === 'sub') tags.appendChild(el('span', 'rq-pill', 'Dub'));
         row.append(tags);
         if (playable) {
           row.addEventListener('click', () => {
@@ -1050,19 +1289,19 @@
 
   function wire() {
     mountButton();
-    scanCards();
+    scanSurfaces();
     initWatchPage();
 
     const mo = new MutationObserver(() => {
       mountButton();
-      scanCards();
+      scanSurfaces();
     });
     mo.observe(document.documentElement, { childList: true, subtree: true });
 
     /* SPA fallbacks: attributes are rewritten constantly, and the site can
      * swap the whole grid without a childList record this observer sees in
      * time. Two slow ticks cover both without polling the DOM hard. */
-    setInterval(() => { mountButton(); scanCards(); refineRowButtons(); }, 1800);
+    setInterval(() => { mountButton(); scanSurfaces(); refineRowButtons(); }, 1800);
 
     /* watch page: keep auto-next off and the URL on the queued episode */
     setInterval(async () => {
@@ -1114,6 +1353,6 @@
   /* Test hook: node --test loads this file in a vm with a stub DOM and reads
    * the pure model helpers. Absent on a real page. */
   if (window.__raQueueTest) {
-    window.__raQueueTest = { normalize, cleanItem, keyOf, addTo, nextIndex, watchTarget, parseWatch, MAX_ITEMS };
+    window.__raQueueTest = { normalize, cleanItem, keyOf, addTo, nextIndex, watchTarget, parseWatch, watchFromHref, titleKey, MAX_ITEMS };
   }
 })();

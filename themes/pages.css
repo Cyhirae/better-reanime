@@ -1656,13 +1656,19 @@ html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="
   color: var(--dt-muted) !important;
 }
 
-/* the site's plain white CTA (the support gate's Log In) */
-html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main button.bg-white {
+/* the site's plain white CTA (the support gate's Log In).
+   NOT the play plate: the Continue Watching button is `bg-white` too, and this
+   rule used to repaint it in the accent colour with an 8px radius — which
+   flattened every skin's disc and turned its motif into a lid over the
+   triangle. A play control is excluded twice: by its label, and by where it
+   sits (inside the thumbnail's hover scrim), so a markup change to either one
+   cannot silently bring the flat plate back. */
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main button.bg-white:not([aria-label="Play"]):not([aria-label="Play episode"]):not(a[class*="group/cw"] [class*="bg-black/50"] > button) {
   color: var(--dt-watch-text) !important;
   background: var(--dt-accent) !important;
   border-radius: var(--dt-inner) !important;
 }
 
-html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main button.bg-white:hover {
+html:is([data-bra-theme="sakura"], [data-bra-theme="matsuri"], [data-bra-theme="momiji"], [data-bra-theme="hatsumode"], [data-bra-theme="cyberpunk"], [data-bra-theme="manga"], [data-bra-theme="ghibli"]):root main button.bg-white:not([aria-label="Play"]):not([aria-label="Play episode"]):not(a[class*="group/cw"] [class*="bg-black/50"] > button):hover {
   filter: brightness(1.06);
 }

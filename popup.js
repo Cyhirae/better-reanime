@@ -5,6 +5,10 @@
  * injected card can never disagree about what "Sakura" means, and the theme
  * tab is built from that registry in its two groups: skins the site itself
  * ships, and the ones this extension wrote.
+ *
+ * The switches in lib/features.js have no tab of their own: each group renders
+ * into the tab that owns its surface — dice in Random next to the panels it
+ * gates, skins in Themes next to the skin list — through renderSwitches().
  */
 
 const BRA = window.__bra;
@@ -45,6 +49,11 @@ let theme = 'default';
 let anim = 'on';
 let feat = FEAT ? FEAT.defaults() : {};
 
+/* Set only when this page runs in the header gear's iframe (see the framed
+ * block at the bottom); the tabs and the gates call it so a height that changes
+ * without the body's own box changing still reaches the host page. */
+let frameReport = null;
+
 /* -------------------------------------------------------------------- tabs */
 
 function selectTab(name) {
@@ -55,6 +64,7 @@ function selectTab(name) {
     if (panel.id === `tab-${name}`) panel.hidden = false;
     else if (panel.id && panel.id.startsWith('tab-')) panel.hidden = true;
   });
+  if (frameReport) frameReport();
 }
 
 /* ------------------------------------------------------------------ render */
@@ -246,12 +256,7 @@ function paintTheme(id) {
 
 async function setTheme(id) {
   paintTheme(id);
-  const el = document.getElementById('theme-status');
-  if (el) {
-    el.textContent = 'Applied';
-    el.classList.add('on');
-    setTimeout(() => { el.classList.remove('on'); }, 1500);
-  }
+  status('Applied', 'theme-status');
   if (BRA) await BRA.set(id);
 }
 
@@ -275,7 +280,17 @@ async function setAnim(value) {
   if (BRA) await BRA.setAnim(anim);
 }
 
-/* ------------------------------------------------------------------ extras */
+/* ---------------------------------------------------------------- features */
+
+/* The switches are not a tab of their own: each group is rendered into the tab
+ * whose surface it drives, and `FEAT_STATUS` picks the footer of that tab to
+ * report the save in. */
+const FEAT_HOSTS = { dice: 'switch-dice', skins: 'switch-skins' };
+const FEAT_STATUS = { dice: 'status', skins: 'theme-status' };
+
+/* The deep-cut slider already lives in the Discovery panel, bound to the same
+ * stored value, so it is not rendered a second time next to the dice switches. */
+const FEAT_SKIP = new Set(['deepCut']);
 
 /* Which Random-tab surface a feature owns; hidden when its switch is off. */
 const GATES = {
@@ -283,9 +298,9 @@ const GATES = {
   airingOnly: ['[data-k="airingOnly"]'],
   preferDub: ['[data-k="preferDub"]'],
   hiddenGems: ['[data-k="hiddenGems"]'],
-  keepOnly: ['[data-k="keepOnly"]'],
   runtimeBudget: ['block-runtime'],
-  banKeep: ['#panel-lists']
+  /* rolling the keep list needs the keep/ban lists to exist first */
+  banKeep: ['#panel-lists', '[data-k="keepOnly"]']
 };
 
 function setHidden(node, hidden) {
@@ -302,11 +317,6 @@ function applyFeatureGates() {
         const chips = document.getElementById('runtime');
         setHidden(chips, !on);
         setHidden(chips && chips.previousElementSibling, !on);
-      } else if (sel === 'block-deepcut') {
-        const input = document.getElementById('deepcut');
-        const row = input && input.closest('.range-row');
-        setHidden(row, !on);
-        setHidden(row && row.previousElementSibling, !on);
       } else if (sel.startsWith('#')) {
         setHidden(document.getElementById(sel.slice(1)), !on);
       } else {
@@ -322,9 +332,13 @@ function applyFeatureGates() {
       .some((node) => node && !node.hidden && node.style.display !== 'none');
     setHidden(discovery, !visible);
   }
+
+  if (frameReport) frameReport();
 }
 
-function featureRow(f) {
+/* One switch: the registry's label and note, and a control that writes straight
+ * to the feature store. `statusId` is the footer of the tab hosting the row. */
+function featureRow(f, statusId) {
   const value = feat[f.id];
   const row = document.createElement('div');
   row.className = 'feat-row';
@@ -337,36 +351,33 @@ function featureRow(f) {
   note.className = 'feat-note';
   note.textContent = f.note;
 
-  row.append(name, note);
-
   if (f.type === 'bool') {
     const chip = document.createElement('button');
     chip.type = 'button';
-    chip.className = 'chip wide';
+    chip.className = 'chip';
     chip.dataset.feat = f.id;
     chip.setAttribute('aria-pressed', String(!!value));
-    chip.innerHTML = `<span>${value ? 'On' : 'Off'}</span><span class="tick">✓</span>`;
+    chip.textContent = value ? 'On' : 'Off';
     chip.addEventListener('click', async () => {
       const next = !feat[f.id];
       feat = { ...feat, [f.id]: next };
       if (FEAT) await FEAT.set({ [f.id]: next });
-      chip.setAttribute('aria-pressed', String(next));
-      chip.querySelector('span').textContent = next ? 'On' : 'Off';
+      paintFeatures();
       applyFeatureGates();
       if (f.id === 'customSkin') { renderThemes(); paintTheme(theme); }
-      status('Saved', 'extras-status');
+      status('Saved', statusId);
     });
-    row.appendChild(chip);
+    row.append(name, chip, note);
   } else if (f.type === 'range') {
     const wrap = document.createElement('div');
     wrap.className = 'range-row';
-    wrap.style.padding = '2px 0 2px';
     const head = document.createElement('div');
     head.className = 'range-head';
     const label = document.createElement('span');
-    label.textContent = f.id === 'dim' ? (value > 0 ? 'Dimmed' : 'Off') : deepLabel(value);
+    label.textContent = f.label;
+    const unit = f.id === 'dim' ? '%' : '';
     const out = document.createElement('output');
-    out.textContent = String(value);
+    out.textContent = String(value) + unit;
     head.append(label, out);
     const input = document.createElement('input');
     input.type = 'range';
@@ -374,28 +385,25 @@ function featureRow(f) {
     input.max = String(f.max);
     input.step = String(f.step);
     input.value = String(value);
+    input.dataset.feat = f.id;
     input.setAttribute('aria-label', f.label);
-    input.addEventListener('input', () => {
-      const n = Number(input.value);
-      out.textContent = String(n);
-      label.textContent = f.id === 'dim' ? (n > 0 ? 'Dimmed' : 'Off') : deepLabel(n);
-    });
+    input.addEventListener('input', () => { out.textContent = String(Number(input.value)) + unit; });
     input.addEventListener('change', async () => {
       const n = Number(input.value);
       feat = { ...feat, [f.id]: n };
       if (FEAT) await FEAT.set({ [f.id]: n });
       applyFeatureGates();
-      status('Saved', 'extras-status');
+      status('Saved', statusId);
     });
     wrap.append(head, input);
-    row.appendChild(wrap);
+    row.append(wrap, note);
   } else if (f.type === 'color') {
     const wrap = document.createElement('div');
     wrap.className = 'color-row';
-    wrap.style.padding = '2px 0 2px';
     const input = document.createElement('input');
     input.type = 'color';
     input.value = value;
+    input.dataset.feat = f.id;
     input.setAttribute('aria-label', f.label);
     const code = document.createElement('code');
     code.textContent = value;
@@ -403,36 +411,72 @@ function featureRow(f) {
     input.addEventListener('change', async () => {
       feat = { ...feat, [f.id]: input.value };
       if (FEAT) await FEAT.set({ [f.id]: input.value });
-      status('Saved', 'extras-status');
+      status('Saved', statusId);
     });
     wrap.append(input, code);
-    row.appendChild(wrap);
+    row.append(name, wrap, note);
   }
 
   return row;
 }
 
-function renderExtras() {
-  const box = document.getElementById('extras');
-  if (!box || !FEAT) return;
-  box.innerHTML = '';
+/* Each group lands in the tab that owns its surface: dice in Random, skins in
+ * Themes. A group without a host is skipped, and so is a feature whose control
+ * already exists there (FEAT_SKIP). */
+function renderSwitches() {
+  if (!FEAT) return;
 
   for (const group of FEAT.GROUPS) {
-    const items = FEAT.FEATURES.filter((f) => f.group === group.id);
+    const host = document.getElementById(FEAT_HOSTS[group.id]);
+    if (!host) continue;
+    const items = FEAT.FEATURES.filter((f) => f.group === group.id && !FEAT_SKIP.has(f.id));
     if (!items.length) continue;
+    const statusId = FEAT_STATUS[group.id] || 'status';
+
     const panel = document.createElement('section');
     panel.className = 'panel';
     const label = document.createElement('div');
     label.className = 'p-lbl';
     label.innerHTML = `${group.label}<span class="n">${items.length}</span>`;
     panel.appendChild(label);
-    for (const f of items) panel.appendChild(featureRow(f));
+    for (const f of items) panel.appendChild(featureRow(f, statusId));
     const note = document.createElement('p');
     note.className = 'theme-note';
     note.textContent = group.note;
     panel.appendChild(note);
-    box.appendChild(panel);
+
+    host.innerHTML = '';
+    host.appendChild(panel);
   }
+
+  paintFeatures();
+}
+
+/* Draws the stored state back onto every switch on both tabs. reloadFeatures()
+ * runs this after FEAT.watch, so a change made in the other tab or another
+ * window lands here without a reload. */
+function paintFeatures() {
+  if (!FEAT) return;
+
+  document.querySelectorAll('[data-feat]').forEach((el) => {
+    const f = FEAT.byId[el.dataset.feat];
+    const value = feat[el.dataset.feat];
+    if (!f || typeof value === 'undefined') return;
+
+    if (f.type === 'bool') {
+      el.setAttribute('aria-pressed', String(!!value));
+      el.textContent = value ? 'On' : 'Off';
+    } else if (f.type === 'range') {
+      if (document.activeElement !== el) el.value = String(value);
+      const out = el.parentElement && el.parentElement.querySelector('output');
+      const unit = f.id === 'dim' ? '%' : '';
+      if (out) out.textContent = String(value) + unit;
+    } else if (f.type === 'color') {
+      if (document.activeElement !== el) el.value = value;
+      const code = el.parentElement && el.parentElement.querySelector('code');
+      if (code) code.textContent = value;
+    }
+  });
 }
 
 async function reloadFeatures() {
@@ -446,6 +490,7 @@ async function reloadFeatures() {
     const lbl = document.getElementById('deepcut-lbl');
     if (lbl) lbl.textContent = deepLabel(Number(feat.deepCut));
   }
+  paintFeatures();
   applyFeatureGates();
 }
 
@@ -464,16 +509,21 @@ async function paintLists() {
 
 /* ------------------------------------------------------------------ status */
 
-let statusTimer = null;
+/* Each footer's resting text, restored after the flash. */
+const IDLE = { status: 'Autosave', 'theme-status': 'Saved as you pick' };
+
+/* One timer per footer: the two tabs are used in the same session, and a flash
+ * in one must not strand the other on "Saved". */
+const statusTimers = {};
 function status(text, id = 'status') {
   const el = document.getElementById(id);
   if (!el) return;
   el.textContent = text;
   el.classList.add('on');
-  clearTimeout(statusTimer);
-  statusTimer = setTimeout(() => {
+  clearTimeout(statusTimers[id]);
+  statusTimers[id] = setTimeout(() => {
     el.classList.remove('on');
-    el.textContent = id === 'status' ? 'Autosave' : 'Saved as you change';
+    el.textContent = IDLE[id] || '';
   }, 1500);
 }
 
@@ -575,7 +625,7 @@ function wire() {
 
   if (FEAT) {
     feat = await FEAT.get();
-    renderExtras();
+    renderSwitches();
     await reloadFeatures();
     try { FEAT.watch((next) => { feat = next; reloadFeatures(); }); } catch {}
   }
@@ -591,6 +641,8 @@ function wire() {
 
   if (BRA) BRA.watch((next) => paintTheme(next));
   if (BRA) BRA.watchAnim((next) => { anim = next; paintAnim(); });
+
+  if (frameReport) frameReport();
 })().catch(() => {});
 
 /* ------------------------------------------------------------------ framed */
@@ -604,6 +656,10 @@ if (window.top !== window) {
   const report = () => {
     window.parent.postMessage({ type: 'bra-popup-size', height: document.body.scrollHeight }, '*');
   };
+  /* The observer misses the swaps that keep the body box but change which
+   * panels are open, so selectTab, applyFeatureGates and the end of boot call
+   * the same report as well. */
+  frameReport = report;
   new ResizeObserver(report).observe(document.body);
   report();
   document.addEventListener('keydown', (e) => {

@@ -220,3 +220,23 @@ test('parseWatch reads the episode, the language and ignores other pages', () =>
   sandbox.location.search = '';
   assert.deepEqual(api.parseWatch(), { id: 'x', ep: 1, lang: '' });
 });
+
+/* -------------------------------------------------- /watch/ card hrefs */
+
+test('a Latest Episodes card href becomes one queue item', () => {
+  const { api } = loadQueue();
+  assert.deepEqual(api.watchFromHref('/watch/frieren?ep=12&lang=dub'), { id: 'frieren', ep: 12, lang: 'dub' });
+  assert.deepEqual(api.watchFromHref('https://reanime.cz/watch/one-piece-x1?ep=1086'), { id: 'one-piece-x1', ep: 1086, lang: 'sub' });
+  assert.deepEqual(api.watchFromHref('/watch/a%20b?ep=3&lang=sub'), { id: 'a b', ep: 3, lang: 'sub' });
+  assert.deepEqual(api.watchFromHref('/watch/x'), { id: 'x', ep: 1, lang: 'sub' }, 'no query means episode 1, sub');
+  assert.equal(api.watchFromHref('/anime/frieren'), null);
+  assert.equal(api.watchFromHref(''), null);
+});
+
+test('title keys ignore case, punctuation and spacing', () => {
+  const { api } = loadQueue();
+  assert.equal(api.titleKey('Frieren: Beyond Journey’s End'), 'frieren beyond journey s end');
+  assert.equal(api.titleKey('  FRIEREN:  beyond journey\u2019s end '), api.titleKey('Frieren: Beyond Journey’s End'));
+  assert.equal(api.titleKey('Pokémon'), api.titleKey('pokemon'), 'accents are folded');
+  assert.equal(api.titleKey(null), '');
+});

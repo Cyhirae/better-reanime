@@ -6,6 +6,41 @@ All notable changes to this project. Format follows
 
 ## [Unreleased]
 
+## [1.6.1] — 2026-12-11
+
+### Fixed
+
+- **Queue buttons match the skins.** Each unofficial skin paints the injected disc with its own
+  watchlist geometry (sakura round plum, matsuri/momiji lantern gold, hatsumode lacquer seal,
+  cyberpunk chamfer + magenta slip, manga paper stamp, pastoral cream lozenge); the site's own
+  themes keep the neutral accent disc.
+- **Latest Episodes cards queue their episode.** Cards linking to `/watch/<id>?ep=N` get a
+  one-click add of that episode instead of nothing (they were never `/anime/` links).
+- **Quick search rows get a queue button.** Rows are `li.search-row[role="option"]` with no link or
+  id, so the button resolves the title through `/api/v1/search` and opens the picker; it sits in the
+  row's flex flow so long titles truncate instead of running underneath it, and stays visible
+  without hovering.
+- **Picker no longer prints “DUB” on SUB rows.** The informational language pill is gone; only
+  Filler, Recap, No dub and Unavailable remain.
+- **Continue Watching play plate restored** in all seven unofficial skins. The shared
+  “support gate's Log In” rule in `themes/pages.css` (`main button.bg-white` → accent +
+  `border-radius !important`) also matched the site's new `button.rounded-full.bg-white` play
+  control and flattened every skin's plate into one accent square. The rule now excludes play
+  controls, so the petal/lantern/seal/stamp plates and their glyphs render again.
+- **The skin/page extras work again.** `themes/apply.js` runs at `document_start`, before
+  `lib/features.js` exists, so the switches read as `null` for the whole session; it now binds to
+  the registry as soon as the idle script lands. Seasonal auto theme also applies to the Christmas
+  and official branches (it previously returned before the extras ran), dim sits at `z-index: 6000`
+  (above page content, below the site header), the compact grid only touches real poster grids,
+  and 18+ marking covers `/watch/` cards as well.
+
+### Changed
+
+- **The Extras tab is gone.** Dice switches live in **Random**, skin switches (auto theme, night
+  dim, 18+ blur, compact grid, palette colours) live in **Themes**. The `keepOnly` chip is gated by
+  the keep/ban switch it belongs to (it had pointed at a feature id that never existed).
+- Tests: `tests/queue.test.js` gained coverage for `/watch/<id>?ep=N` parsing and title matching.
+
 ## [1.6.0] — 2026-12-11
 
 ### Added
