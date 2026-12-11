@@ -16,7 +16,7 @@
         </span>
         <span class="brand-text">
           <b>Better Re:ANIME</b>
-          <span class="ver">v1.7.0</span>
+          <span class="ver" data-version>v1.7.1</span>
         </span>
       </div>
 
@@ -101,10 +101,6 @@
             </div>
           </section>
 
-          <section class="panel">
-            <div class="p-lbl">Dice features<span class="n" id="dice-count">7</span></div>
-            <div id="switch-dice"></div>
-          </section>
         </div>
 
         <footer class="pane-foot">
@@ -150,6 +146,15 @@
         </header>
 
         <section class="panel">
+          <div class="p-lbl">Latest episodes</div>
+          <div class="seg" id="latest-lang">
+            <button type="button" data-v="sub">Sub</button>
+            <button type="button" data-v="dub">Dub</button>
+          </div>
+          <p class="note">Language for episodes queued from the latest episodes rail.</p>
+        </section>
+
+        <section class="panel">
           <div class="queue-head">
             <span class="p-lbl" style="padding:0">Episodes</span>
             <span class="queue-count" id="queue-count">0 queued</span>
@@ -171,7 +176,7 @@
           <p>A random picker, an episode queue and ten skins for reanime.cz.</p>
         </header>
         <section class="panel about">
-          <div class="about-row"><span>Version</span><b>1.7.0</b></div>
+          <div class="about-row"><span>Version</span><b data-version>1.7.1</b></div>
           <div class="about-row"><span>Reroll</span><b>Alt + R</b></div>
           <div class="about-row"><span>History</span><b>Alt + H</b></div>
           <div class="about-row"><span>Close this panel</span><b>Esc</b></div>

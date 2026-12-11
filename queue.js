@@ -72,6 +72,14 @@
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+  /** The settings sheet's picker settings, or {} when storage is unavailable. */
+  function readSettings() {
+    return new Promise((resolve) => {
+      try { chrome.storage.local.get(['settings'], (o) => resolve((o && o.settings) || {})); }
+      catch { resolve({}); }
+    });
+  }
+
   /** Escape text that goes into a toast (titles come from the page). */
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, (c) => (
@@ -548,6 +556,19 @@
     };
   }
 
+  /** Language a latest-episode add carries. `latest` links have no `lang` at
+   *  all, so the queue takes it from the picker settings instead of the href;
+   *  only an exact 'dub' wins and every other value is 'sub'. */
+  function pickLatestLang(settings) {
+    const value = settings && settings.latestLang;
+    /* lib/theme.js owns the coercion; the inline copy covers a page that
+     * somehow loaded this file without it. */
+    const norm = BRA && typeof BRA.normalizeLatestLang === 'function'
+      ? BRA.normalizeLatestLang
+      : (v) => (v === 'dub' ? 'dub' : 'sub');
+    return norm(value) === 'dub' ? 'dub' : 'sub';
+  }
+
   /* ---------------------------------------------------- latest aired lookup */
 
   /* One public endpoint backs the Latest Episodes rail: it carries the episode
@@ -695,6 +716,7 @@
 
     let res = { added: 0, dup: 0 };
     let ep = loc.ep;
+    let lang = loc.lang;
     let title = meta.title;
     let cover = meta.cover;
     let duration = 0;
@@ -710,6 +732,8 @@
           return;
         }
         ep = resolved.ep;
+        /* these hrefs have no lang, so the explicit picker setting decides */
+        lang = pickLatestLang(await readSettings());
         if (resolved.meta) {
           cover = cover || resolved.meta.cover;
           title = title || resolved.meta.title;
@@ -717,7 +741,7 @@
         }
       }
 
-      res = await addItems([{ id: loc.id, ep, lang: loc.lang, title, cover, duration }]);
+      res = await addItems([{ id: loc.id, ep, lang, title, cover, duration }]);
     } catch {
       toast(`Couldn’t add <b>${esc(title)}</b> to the queue.`);
       return;
@@ -1436,6 +1460,6 @@
   /* Test hook: node --test loads this file in a vm with a stub DOM and reads
    * the pure model helpers. Absent on a real page. */
   if (window.__raQueueTest) {
-    window.__raQueueTest = { normalize, cleanItem, keyOf, addTo, nextIndex, watchTarget, parseWatch, watchFromHref, resolveLatestEpisode, loadLatestMap, titleKey, MAX_ITEMS };
+    window.__raQueueTest = { normalize, cleanItem, keyOf, addTo, nextIndex, watchTarget, parseWatch, watchFromHref, pickLatestLang, resolveLatestEpisode, loadLatestMap, titleKey, MAX_ITEMS };
   }
 })();

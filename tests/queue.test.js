@@ -248,6 +248,29 @@ test('a Latest Episodes card href becomes one queue item', () => {
   assert.equal(api.watchFromHref(''), null);
 });
 
+/* ------------------------------------------- latest episode language */
+
+test('a latest add is sub unless settings say dub — junk never wins', () => {
+  const { api, sandbox } = loadQueue();
+
+  assert.equal(api.pickLatestLang(), 'sub', 'nothing stored means sub');
+  assert.equal(api.pickLatestLang(null), 'sub');
+  assert.equal(api.pickLatestLang({}), 'sub');
+  assert.equal(api.pickLatestLang({ latestLang: 'sub' }), 'sub');
+
+  assert.equal(api.pickLatestLang({ latestLang: 'dub' }), 'dub', 'only an exact dub is a dub');
+  assert.equal(api.pickLatestLang({ latestLang: 'DUB ' }), 'sub', 'a near-miss is not a dub');
+  assert.equal(api.pickLatestLang({ latestLang: 'multi' }), 'sub');
+  assert.equal(api.pickLatestLang({ latestLang: true }), 'sub');
+
+  /* lib/theme.js stores the same two values: the default and the coercion */
+  const BRA = sandbox.__bra;
+  assert.equal(BRA.DEFAULTS.latestLang, 'sub');
+  assert.equal(BRA.normalizeLatestLang('dub'), 'dub');
+  assert.equal(BRA.normalizeLatestLang('DUB '), 'sub');
+  assert.equal(BRA.normalizeLatestLang(undefined), 'sub');
+});
+
 /* ------------------------------------------------ latest episode resolution */
 
 test('the latest-aired rail gives the episode number a ?ep=latest link means', async () => {

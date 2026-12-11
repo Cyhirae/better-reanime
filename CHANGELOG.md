@@ -6,6 +6,28 @@ All notable changes to this project. Format follows
 
 ## [Unreleased]
 
+## [1.7.1] — 2026-12-11
+
+### Added
+
+- **Latest episodes get an explicit language.** The rail links to `/watch/<id>?ep=latest` with no
+  language at all, so the queue now carries a setting instead of inheriting whatever the page
+  defaults to: **Settings → Queue → Latest episodes → Sub / Dub** (default Sub), stored as
+  `settings.latestLang`. `pickLatestLang()` only accepts an exact `dub`, and only `?ep=latest` adds
+  read it — card and picker adds keep the language they already had.
+- **The settings sheet's scrollbars follow the skin.** `.pane-wrap` and the queue list get a
+  10 px rounded thumb in the theme's accent (38 % mix, full accent on hover), with
+  `scrollbar-width`/`scrollbar-color` for Gecko and `color-scheme: dark` so the sheet no longer shows
+  a bright default rail on dark skins.
+
+### Changed
+
+- **The Dice features panel is gone.** It duplicated the Discovery checkboxes and gated the same
+  switches twice. The checkboxes are now the single control: they write the picker setting *and*
+  `ra_features_v1`. `genreRoll`, `runtimeBudget` and `banKeep` have no switch any more; their UI
+  (genres, episode length, keep/ban lists) is always visible, and their registry values are pinned
+  on at boot so a stale "off" cannot disable controls that no longer have a toggle.
+
 ## [1.7.0] — 2026-12-11
 
 ### Fixed

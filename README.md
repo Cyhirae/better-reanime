@@ -5,7 +5,7 @@
 **A random anime picker and ten selectable skins for [reanime.cz](https://reanime.cz).**
 
 ![Manifest V3](https://img.shields.io/badge/manifest-v3-4c1?style=flat-square)
-![Version](https://img.shields.io/badge/version-1.7.0-4c1?style=flat-square)
+![Version](https://img.shields.io/badge/version-1.7.1-4c1?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
 
 <img src="screenshots/preview-themes.jpg" alt="Nine skins: Christmas, Halloween, Sakura, Summer Matsuri, Momiji, Hatsumode, Neon District, Ink &amp; Halftone, Pastoral Dusk" width="100%">
@@ -76,6 +76,8 @@ A queue of episodes that plays across shows, so a night's watching is one click 
   frame, so the queue decides what plays next even across different shows.
 - **Search while it plays** — the queue button works inside the search modal, so episodes can be
   added while an episode is already playing.
+- **Latest episodes language** — the rail's links carry no language, so **Settings → Queue → Latest
+  episodes** decides whether those adds are queued as Sub (default) or Dub.
 
 ### ✨ Extras
 

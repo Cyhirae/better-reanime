@@ -46,6 +46,12 @@ if (!(window.chrome && window.chrome.storage && window.chrome.storage.local)) {
   };
 }
 
+/* The sheet prints its version from the manifest, so a bump is one edit in
+ * manifest.json instead of three strings drifting. */
+const VERSION = (() => {
+  try { return chrome.runtime.getManifest().version; } catch { return '1.7.1'; }
+})();
+
 const BRA = window.__bra;
 const FEAT = window.__braFeatures;
 const { DEFAULTS, FORMATS, GENRES } = BRA;
@@ -60,6 +66,18 @@ const SCORES = [
 ];
 
 const RUNTIMES = [[0, 'Any'], [25, '≤25m'], [45, '≤45m'], [60, '≤60m']];
+
+/* The Discovery chips are the only control for these four: each click writes
+ * the picker setting and the feature registry, and boot copies the setting
+ * over the registry so roll()'s featOn(...) && settings.x cannot disagree. */
+const DISCOVERY_KEYS = ['airingOnly', 'preferDub', 'hiddenGems', 'keepOnly'];
+
+/* Latest-episode language, stored in the picker settings. */
+const LATEST_LANGS = ['sub', 'dub'];
+
+function normalizeLatestLang(value) {
+  return LATEST_LANGS.includes(value) ? value : 'sub';
+}
 
 const DEEP_LABELS = [
   [0, 'Balanced'], [30, 'Slightly popular'], [60, 'Half & half'],
@@ -257,6 +275,9 @@ function paintStates() {
   document.querySelectorAll('#mode button').forEach((b) => {
     b.setAttribute('aria-pressed', String(b.dataset.v === state.openMode));
   });
+  document.querySelectorAll('#latest-lang button').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.v === normalizeLatestLang(state.latestLang)));
+  });
   const genreCount = document.getElementById('genre-count');
   if (genreCount) {
     const n = (state.genres || []).length;
@@ -317,7 +338,9 @@ function renderThemes() {
 
 /* ------------------------------------------------------------------ extras */
 
-const FEAT_HOSTS = { dice: 'switch-dice', skins: 'switch-skins' };
+/* Only the skins/page extras still have switches; the dice extras are the
+ * Randomizer pane's own chips (Discovery, genres, runtime, lists). */
+const FEAT_GROUP_HOSTS = { skins: { host: 'switch-skins', status: 'theme-status', count: 'skin-count' } };
 
 function featureRow(f, statusId) {
   const value = feat[f.id];
@@ -345,7 +368,6 @@ function featureRow(f, statusId) {
       feat = { ...feat, [f.id]: next };
       if (FEAT) await FEAT.set({ [f.id]: next });
       paintFeatures();
-      applyGates();
       if (f.id === 'customSkin') { renderThemes(); paintTheme(theme); }
       status('Saved', statusId);
     });
@@ -374,7 +396,6 @@ function featureRow(f, statusId) {
       const n = Number(input.value);
       feat = { ...feat, [f.id]: n };
       if (FEAT) await FEAT.set({ [f.id]: n });
-      applyGates();
       status('Saved', statusId);
     });
     wrap.append(head, input);
@@ -404,20 +425,16 @@ function featureRow(f, statusId) {
 
 function renderSwitches() {
   if (!FEAT) return;
-  for (const group of FEAT.GROUPS) {
-    const host = document.getElementById(FEAT_HOSTS[group.id]);
+  for (const [groupId, cfg] of Object.entries(FEAT_GROUP_HOSTS)) {
+    const host = document.getElementById(cfg.host);
     if (!host) continue;
     host.innerHTML = '';
-    const statusId = group.id === 'dice' ? 'rail-status' : 'theme-status';
-    for (const f of FEAT.FEATURES.filter((x) => x.group === group.id)) {
-      if (f.id === 'deepCut') continue; /* the slider already lives in the Randomizer pane */
-      host.appendChild(featureRow(f, statusId));
+    for (const f of FEAT.FEATURES.filter((x) => x.group === groupId)) {
+      host.appendChild(featureRow(f, cfg.status));
     }
+    const count = document.getElementById(cfg.count);
+    if (count) count.textContent = String(host.querySelectorAll('.feat-row').length);
   }
-  const diceCount = document.getElementById('dice-count');
-  const skinCount = document.getElementById('skin-count');
-  if (diceCount) diceCount.textContent = String(document.querySelectorAll('#switch-dice .feat-row').length);
-  if (skinCount) skinCount.textContent = String(document.querySelectorAll('#switch-skins .feat-row').length);
 }
 
 function paintFeatures() {
@@ -442,40 +459,46 @@ function paintFeatures() {
   });
 }
 
-/* Which Randomizer surfaces a feature owns; hidden when its switch is off. */
-const GATES = {
-  genreRoll: ['#panel-genres'],
-  airingOnly: ['[data-k="airingOnly"]'],
-  preferDub: ['[data-k="preferDub"]'],
-  hiddenGems: ['[data-k="hiddenGems"]'],
-  keepOnly: ['[data-k="keepOnly"]'],
-  runtimeBudget: ['block-runtime'],
-  banKeep: ['#panel-lists']
-};
+/* ------------------------------------------------------------- discovery --- */
 
-function setHidden(node, hidden) {
-  if (!node) return;
-  node.hidden = hidden;
-  node.style.display = hidden ? 'none' : '';
+/* The Discovery chips are the single control for airingOnly / preferDub /
+ * hiddenGems / keepOnly. The feature registry keeps its own copy so the dice
+ * can read it; boot copies the stored picker settings over the registry so
+ * roll()'s `featOn(...) && settings.x` cannot disagree. */
+async function syncDiscoveryRegistry() {
+  if (!FEAT) return;
+  const patch = {};
+  for (const key of DISCOVERY_KEYS) {
+    const value = !!state[key];
+    if (!!feat[key] !== value) patch[key] = value;
+  }
+  if (!Object.keys(patch).length) return;
+  feat = { ...feat, ...patch };
+  await FEAT.set(patch);
 }
 
-function applyGates() {
-  for (const [id, selectors] of Object.entries(GATES)) {
-    const on = FEAT ? FEAT.isOn(feat, id) : true;
-    for (const sel of selectors) {
-      if (sel === 'block-runtime') {
-        const chips = document.getElementById('runtime');
-        setHidden(chips, !on);
-        setHidden(chips && chips.previousElementSibling, !on);
-      } else if (sel.startsWith('#')) {
-        const node = document.getElementById(sel.slice(1));
-        /* the genres panel is a grid child: hide the panel itself */
-        setHidden(node, !on);
-      } else {
-        setHidden(document.querySelector(sel), !on);
-      }
-    }
+/* genreRoll, runtimeBudget and banKeep lost their switch with the Dice
+ * features panel. Their UI (genres, episode length, keep/ban lists) is always
+ * shown, so pin the registry on rather than leaving a stale "off" to silently
+ * disable those controls. */
+async function enableUnmanagedFeatures() {
+  if (!FEAT) return;
+  const patch = {};
+  for (const key of ['genreRoll', 'runtimeBudget', 'banKeep']) {
+    if (!FEAT.isOn(feat, key)) patch[key] = true;
   }
+  if (!Object.keys(patch).length) return;
+  feat = { ...feat, ...patch };
+  await FEAT.set(patch);
+}
+
+async function setDiscovery(key, value) {
+  const on = !!value;
+  state[key] = on;
+  feat = { ...feat, [key]: on };
+  paintStates();
+  save();
+  if (FEAT) await FEAT.set({ [key]: on });
 }
 
 async function reloadFeatures() {
@@ -489,7 +512,6 @@ async function reloadFeatures() {
     const lbl = document.getElementById('deepcut-lbl');
     if (lbl) lbl.textContent = deepLabel(Number(feat.deepCut));
   }
-  applyGates();
   paintFeatures();
 }
 
@@ -618,9 +640,22 @@ function wirePanels() {
     else window.close();
   });
 
-  document.querySelectorAll('#filters .chip, #dice-filters .chip').forEach((btn) => {
+  document.querySelectorAll('#filters .chip').forEach((btn) => {
     btn.addEventListener('click', () => {
       state[btn.dataset.k] = !state[btn.dataset.k];
+      paintStates();
+      save();
+    });
+  });
+
+  /* Discovery: one control for both the picker setting and the feature registry */
+  document.querySelectorAll('#dice-filters .chip').forEach((btn) => {
+    btn.addEventListener('click', () => setDiscovery(btn.dataset.k, !state[btn.dataset.k]));
+  });
+
+  document.querySelectorAll('#latest-lang button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.latestLang = normalizeLatestLang(btn.dataset.v);
       paintStates();
       save();
     });
@@ -668,8 +703,11 @@ function wirePanels() {
   const reset = document.getElementById('reset');
   if (reset) reset.addEventListener('click', async () => {
     state = { ...DEFAULTS };
+    state.latestLang = normalizeLatestLang(state.latestLang);
     await store.set({ settings: { ...state } });
     await store.remove('recent');
+    await syncDiscoveryRegistry();
+    await enableUnmanagedFeatures();
     paintStates();
     status('Reset picker');
   });
@@ -694,6 +732,7 @@ function wirePanels() {
 /* -------------------------------------------------------------------- boot */
 
 (async function boot() {
+  document.querySelectorAll('[data-version]').forEach((el) => { el.textContent = VERSION; });
   buildFormats();
   buildScores();
   buildGenres();
@@ -707,12 +746,16 @@ function wirePanels() {
   if (!Array.isArray(state.genres)) state.genres = [];
   state.genres = state.genres.filter((g) => GENRES.includes(g));
   if (!RUNTIMES.some(([v]) => Number(v) === Number(state.maxMinutes))) state.maxMinutes = 0;
+  state.latestLang = normalizeLatestLang(state.latestLang);
   paintStates();
 
   if (FEAT) {
     feat = await FEAT.get();
     renderSwitches();
     await reloadFeatures();
+    /* the Discovery chips are the source of truth for those four features */
+    await syncDiscoveryRegistry();
+    await enableUnmanagedFeatures();
     try { FEAT.watch((next) => { feat = next; reloadFeatures(); }); } catch {}
   }
   await paintLists();
