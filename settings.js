@@ -515,15 +515,158 @@ async function reloadFeatures() {
   paintFeatures();
 }
 
+/* ------------------------------------------------------- kept for later --- */
+
+/* ra_keep_v1 is ids only, so each row hydrates its title from the public API.
+ * This page also runs on a chrome-extension:// origin inside the site's
+ * iframe, where a relative URL would 404 — hence the absolute host. The cache
+ * is per page: a repaint (every remove) reads it instead of refetching, and a
+ * failed lookup is cached as null so one dead id cannot retry forever. */
+const KEEP_API = 'https://reanime.cz/api/v1/anime/';
+const KEEP_FETCH_MAX = 4;
+const keepCache = new Map(); /* id -> { title, cover } | null */
+const keepPending = new Map(); /* id -> in-flight promise, dedupes repaints */
+let keepStamp = 0; /* bumped by every paint; stale hydration workers bail on it */
+
+function keepTitleOf(detail) {
+  const title = detail && detail.title;
+  if (!title) return '';
+  return title.user_preferred || title.english || title.romaji || '';
+}
+
+function keepCoverOf(detail) {
+  const cover = detail && detail.cover_image;
+  return cover ? (cover.large || cover.medium || '') : '';
+}
+
+function keepDetail(id) {
+  const key = String(id);
+  if (keepCache.has(key)) return Promise.resolve(keepCache.get(key));
+  if (keepPending.has(key)) return keepPending.get(key);
+  const task = (async () => {
+    try {
+      const res = await fetch(KEEP_API + encodeURIComponent(key), { headers: { accept: 'application/json' } });
+      if (!res.ok) return null;
+      const data = await res.json();
+      const title = keepTitleOf(data);
+      return title ? { title, cover: keepCoverOf(data) } : null;
+    } catch { return null; }
+  })();
+  keepPending.set(key, task);
+  return task;
+}
+
+/* Replace a broken or absent cover with the title's initial. */
+function keepCoverNode(detail, id) {
+  const label = String((detail && detail.title) || id || '?');
+  const letter = ([...label.trim()][0] || '?').toUpperCase();
+  const fallback = () => {
+    const span = document.createElement('span');
+    span.className = 'keep-cover fallback';
+    span.textContent = letter;
+    return span;
+  };
+  if (!detail || !detail.cover) return fallback();
+  const img = document.createElement('img');
+  img.className = 'keep-cover';
+  img.alt = '';
+  img.loading = 'lazy';
+  img.src = detail.cover;
+  img.addEventListener('error', () => img.replaceWith(fallback()), { once: true });
+  return img;
+}
+
+function keepRow(id, kind = 'keep') {
+  const detail = keepCache.get(id) || null;
+  const key = kind === 'ban' ? BAN_KEY : KEEP_KEY;
+  const noun = kind === 'ban' ? 'banned list' : 'kept list';
+  const row = document.createElement('div');
+  row.className = 'keep-item';
+  row.dataset.id = id;
+
+  const link = document.createElement('a');
+  link.className = detail ? 'keep-title' : 'keep-title pending';
+  link.href = `https://reanime.cz/anime/${encodeURIComponent(id)}`;
+  link.target = '_blank';
+  link.rel = 'noreferrer';
+  link.textContent = detail ? detail.title : id;
+
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'keep-remove';
+  remove.textContent = '×';
+  remove.setAttribute('aria-label', `Remove from ${noun}`);
+  remove.addEventListener('click', async () => {
+    const current = await store.get(key);
+    const next = (Array.isArray(current) ? current : []).filter((x) => String(x) !== String(id));
+    await store.set({ [key]: next });
+    await paintLists();
+    status(`Removed from ${noun}`);
+  });
+
+  row.append(keepCoverNode(detail, id), link, remove);
+  return row;
+}
+
+function applyKeepDetail(row, id, detail) {
+  if (!detail) return; /* the id stays the label and the row stays removable */
+  const link = row.querySelector('.keep-title');
+  if (link) {
+    link.textContent = detail.title;
+    link.classList.remove('pending');
+  }
+  const cover = row.querySelector('.keep-cover');
+  if (cover) cover.replaceWith(keepCoverNode(detail, id));
+}
+
+/* Resolve titles at most KEEP_FETCH_MAX at a time. Rows are already on screen
+ * with the id as their label, so this never blocks the paint. */
+function hydrateKeeps(jobs, stamp) {
+  let next = 0;
+  const run = async () => {
+    while (next < jobs.length) {
+      const job = jobs[next++];
+      const detail = await keepDetail(job.id);
+      if (stamp !== keepStamp) return; /* a newer paint owns the DOM */
+      applyKeepDetail(job.row, job.id, detail);
+    }
+  };
+  const workers = [];
+  for (let n = 0; n < Math.min(KEEP_FETCH_MAX, jobs.length); n++) workers.push(run());
+  return Promise.all(workers);
+}
+
 async function paintLists() {
   const [keeps, bans] = await Promise.all([
-    store.get(KEEP_KEY).then((x) => x || []),
-    store.get(BAN_KEY).then((x) => x || [])
+    store.get(KEEP_KEY).then((x) => (Array.isArray(x) ? x : [])),
+    store.get(BAN_KEY).then((x) => (Array.isArray(x) ? x : []))
   ]);
   const k = document.getElementById('keep-count');
   const b = document.getElementById('ban-count');
   if (k) k.textContent = String(keeps.length);
   if (b) b.textContent = String(bans.length);
+
+  keepStamp += 1; /* invalidates any hydration pass still in flight */
+  const stamp = keepStamp;
+  const jobs = [];
+
+  for (const [listId, hintId, ids, kind] of [
+    ['keep-list', 'keep-empty', keeps, 'keep'],
+    ['ban-list', 'ban-empty', bans, 'ban']
+  ]) {
+    const list = document.getElementById(listId);
+    if (!list) continue;
+    const hint = document.getElementById(hintId);
+    list.innerHTML = '';
+    list.hidden = ids.length === 0;
+    if (hint) hint.hidden = ids.length > 0;
+    for (const id of ids.map(String)) {
+      list.appendChild(keepRow(id, kind));
+      if (!keepCache.has(id)) jobs.push({ id, row: list.lastElementChild });
+    }
+  }
+
+  if (jobs.length) hydrateKeeps(jobs, stamp).catch(() => {});
 }
 
 /* ------------------------------------------------------------------- queue */
@@ -782,6 +925,8 @@ function wirePanels() {
       state = { ...DEFAULTS, ...(changes.settings.newValue || {}) };
       paintStates();
     }
+    /* a ★ Keep / ✕ on the page behind the sheet keeps this list live */
+    if (changes && changes[KEEP_KEY]) paintLists();
   });
 
   /* the host page can ask for a section (e.g. the queue badge) */

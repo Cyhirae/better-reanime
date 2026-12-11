@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Better Re:ANIME",
-  "version": "1.7.2",
+  "version": "1.7.3",
   "description": "Random anime picker, an episode queue that plays across shows, and ten selectable themes for reanime.cz — the site's own skins and eight the extension adds.",
   "browser_specific_settings": {
     "gecko": {

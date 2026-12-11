@@ -96,7 +96,7 @@ extension behaves exactly like 1.5.0.
 | **Hidden gems** | Prefer highly rated titles with low popularity — what the trending rail never shows. |
 | **Runtime budget** | Episode length ceiling: 25, 45 or 60 minutes. |
 | **Dub preference** | Only titles with a dub, opened on the dub track. |
-| **Keep / ban lists** | ★ keeps a pick, ✕ bans it from the dice for good. The picker can roll only your keep list. |
+| **Keep / ban lists** | ★ keeps a pick, ✕ bans it from the dice for good. Both lists are browsable — **Settings → Randomizer → Your lists** (cover, link, remove) and the **★ Kept / ⊘ Banned** tabs in the History panel (header history button or <kbd>Alt</kbd>+<kbd>H</kbd>). The picker can roll only your keep list. |
 | **Popular ↔ deep cut** | A slider weighting the dice between the mainstream and obscure, well-rated titles. |
 | **Share a pick** | Copies `Title (year, ★8.4) — link` to the clipboard. |
 

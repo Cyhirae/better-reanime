@@ -681,7 +681,7 @@
       animation: rise .18s cubic-bezier(.2,.7,.3,1);
       transition: background .25s ease;
     }
-    .hist-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .hist-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; row-gap: 6px; }
     .hist-title {
       font-size: 10px; font-weight: 800; letter-spacing: 1.7px;
       text-transform: uppercase; color: #fff;
@@ -764,6 +764,50 @@
       display: flex; align-items: center; gap: 8px; margin-top: 9px;
       font-size: 9px; letter-spacing: .9px; text-transform: uppercase; color: rgba(255,255,255,.22);
     }
+    /* Tabs: History / ★ Kept / ⊘ Banned, counts in the label. The accent is
+     * the same --ra-acc the rest of the panel uses, so every skin inherits. */
+    .hist-tabs { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; flex-wrap: wrap; }
+    .hist-tab {
+      display: inline-flex; align-items: center; gap: 5px;
+      height: 26px; padding: 0 8px; cursor: pointer; white-space: nowrap;
+      border: 0; appearance: none; -webkit-appearance: none;
+      font-family: inherit; font-size: 10px; font-weight: 800; line-height: 1; letter-spacing: 1.1px;
+      text-transform: uppercase; background: transparent; color: rgba(255,255,255,.46);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.13);
+      clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+      transition: background .14s ease, color .14s ease, box-shadow .14s ease;
+    }
+    .hist-tab:hover { color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.32); }
+    .hist-tab:focus-visible { outline: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.55); }
+    .hist-tab[aria-selected="true"] {
+      color: var(--ra-acc-ink, #04140a); background: var(--ra-acc, #8dff2e);
+      box-shadow: none;
+    }
+    .hist-n { font-size: 9px; font-weight: 800; letter-spacing: .5px; opacity: .72; }
+    /* Kept / banned rows: history look, no expand — 40x56 cover, title link,
+     * a meta line and a × that removes the id. */
+    .hist-item {
+      grid-template-columns: 40px 1fr auto;
+      grid-template-areas: "thumb text acts";
+      cursor: default;
+    }
+    .hist-item .hist-thumb { width: 40px; height: 56px; }
+    .hist-plate {
+      display: grid; place-items: center;
+      font-size: 15px; font-weight: 800; color: rgba(255,255,255,.45);
+      text-transform: uppercase;
+    }
+    .hist-link { color: inherit; text-decoration: none; }
+    .hist-link:hover { color: var(--ra-acc, #8dff2e); }
+    .hist-remove {
+      grid-area: acts; width: 26px; height: 26px; padding: 0;
+      justify-content: center; font-size: 13px; letter-spacing: 0;
+      color: rgba(255,255,255,.55);
+    }
+    .hist-remove:hover {
+      color: #ff8585; background: rgba(255,255,255,.06);
+      box-shadow: inset 0 0 0 1px color-mix(in oklch, #ff8585 55%, transparent);
+    }
 
     @media (max-width: 640px) {
       .card { grid-template-columns: 1fr; max-height: 88vh; overflow: auto; }
@@ -772,6 +816,8 @@
       .hint { display: none; }
       .hist { max-height: 88vh; padding: 13px 12px 10px; }
       .hist-time { display: none; }
+      .hist-tabs { gap: 4px; }
+      .hist-tab { padding: 0 6px; letter-spacing: .7px; }
     }
   `;
 
@@ -990,87 +1036,279 @@
     return Math.round(hrs / 24) + 'd ago';
   }
 
-  async function openHistory() {
-    const entries = ((await store.get(HISTORY_KEY)) || []).filter((e) => e && e.id);
-    const stage = openOverlay();
+  /* ------------------------------------------------------- kept / banned */
 
-    const rows = entries.map((e) => {
-      const meta = [e.format, e.year, e.score ? '★ ' + Number(e.score).toFixed(1) : '']
-        .filter(Boolean).join(' · ');
-      const thumb = e.cover
-        ? `<img class="hist-thumb" src="${escapeHTML(e.cover)}" alt="" loading="lazy">`
-        : '<span class="hist-thumb"></span>';
-      const id = encodeURIComponent(e.id);
-      return `<div class="hist-row" role="button" tabindex="0" aria-expanded="false">
-          ${thumb}
-          <span class="hist-text">
-            <span class="hist-name">${escapeHTML(e.title || 'Untitled')}</span>
-            <span class="hist-meta">${escapeHTML(meta)}</span>
-          </span>
-          <span class="hist-time">${timeAgo(e.at)}</span>
-          <svg class="hist-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>
-          <div class="hist-actions">
-            <a class="mini primary" href="${watchHref(e)}">▶ Watch now</a>
-            <a class="mini" href="/anime/${id}">Details</a>
-          </div>
-        </div>`;
-    }).join('');
+  /* Both lists store ids only, so a row's title and cover come from the
+   * detail endpoint: one promise per id for the life of the page (a failed
+   * id caches as null and keeps the id as its label) and four in flight, so
+   * a long list does not fire one request per row. */
+  const HYDRATE_MAX = 4;
+  const detailCache = new Map(); /* id -> Promise<detail|null> */
+  const detailReady = new Map(); /* id -> detail|null once settled */
 
-    stage.innerHTML = `
-      <div class="hist" role="dialog" aria-modal="true" aria-label="Random history">
-        <div class="hist-head">
-          <span class="hist-title">History</span>
-          <span class="hist-count">${entries.length}/${HISTORY_MAX}</span>
-          ${entries.length ? '<button class="mini hist-clear" type="button">Clear</button>' : ''}
-          <button class="close" type="button" aria-label="Close">✕</button>
-        </div>
-        <div class="hist-list">
-          ${entries.length ? rows : '<div class="hist-empty">No rolls yet.<br>Hit <b>Random</b> or press <b>Alt+R</b>.</div>'}
-        </div>
-        <div class="hist-foot">Newest first · Alt+H reopens this list</div>
-      </div>`;
-
-    const closeBtn = stage.querySelector('.hist .close');
-    if (closeBtn) closeBtn.addEventListener('click', closeOverlay);
-
-    const clear = stage.querySelector('.hist-clear');
-    if (clear) {
-      clear.addEventListener('click', () => {
-        store.set(HISTORY_KEY, []);
-        store.set(RECENT_KEY, []);
-        openHistory();
-      });
+  function detailFor(id) {
+    let pending = detailCache.get(id);
+    if (!pending) {
+      pending = getJSON('https://reanime.cz/api/v1/anime/' + encodeURIComponent(id))
+        .catch(() => null);
+      detailCache.set(id, pending);
     }
+    return pending;
+  }
 
-    stage.querySelectorAll('img.hist-thumb').forEach((img) => {
+  function hydrateDetails(ids, onEach) {
+    const queue = ids.slice();
+    const worker = async () => {
+      while (queue.length) {
+        const id = queue.shift();
+        const detail = await detailFor(id);
+        detailReady.set(id, detail);
+        if (onEach) onEach(id, detail);
+      }
+    };
+    const lanes = Math.min(HYDRATE_MAX, queue.length);
+    return Promise.all(Array.from({ length: lanes }, worker));
+  }
+
+  function detailLabel(id, detail) {
+    const d = detail || {};
+    const title = d.title ? prettyTitle(d.title) : id;
+    const img = d.cover_image && (d.cover_image.large || d.cover_image.medium);
+    let year = d.season_year || '';
+    if (!year && d.start_date) {
+      year = typeof d.start_date === 'object' ? (d.start_date.year || '') : String(d.start_date).slice(0, 4);
+    }
+    const raw = Number(d.average_score);
+    const score = d.average_score != null && raw > 0 ? raw / 10 : null;
+    return {
+      title: String(title || id),
+      cover: img ? String(img) : '',
+      meta: [
+        FORMAT_BADGE[d.format] || d.format || '',
+        year ? String(year) : '',
+        score ? '★ ' + score.toFixed(1) : ''
+      ].filter(Boolean).join(' · ')
+    };
+  }
+
+  function wireThumbs(scope) {
+    scope.querySelectorAll('img.hist-thumb').forEach((img) => {
       img.addEventListener('error', () => {
         const plate = document.createElement('span');
-        plate.className = 'hist-thumb';
+        plate.className = 'hist-thumb hist-plate';
+        plate.textContent = img.dataset.initial || '?';
         img.replaceWith(plate);
       });
     });
+  }
 
-    const rowsEls = stage.querySelectorAll('.hist-row');
-    const toggleRow = (row) => {
-      const isOpen = row.getAttribute('aria-expanded') === 'true';
-      rowsEls.forEach((other) => other.setAttribute('aria-expanded', 'false'));
-      if (!isOpen) row.setAttribute('aria-expanded', 'true');
+  /* Kept / banned row: the history row's look without the expand machinery —
+   * 40x56 cover, in-app title link, a meta line and a × that only removes. */
+  function listRowHTML(id, detail, kind) {
+    const v = detailLabel(id, detail);
+    const initial = (v.title || id).slice(0, 1);
+    const cover = v.cover
+      ? `<img class="hist-thumb" src="${escapeHTML(v.cover)}" alt="" data-initial="${escapeHTML(initial)}" loading="lazy">`
+      : `<span class="hist-thumb hist-plate" aria-hidden="true">${escapeHTML(initial)}</span>`;
+    const removeLabel = kind === 'keep' ? 'Remove from kept list' : 'Remove from banned list';
+    return `<div class="hist-row hist-item" data-id="${escapeHTML(id)}">
+        ${cover}
+        <span class="hist-text">
+          <a class="hist-name hist-link" href="/anime/${encodeURIComponent(id)}" title="${escapeHTML(v.title)}">${escapeHTML(v.title)}</a>
+          <span class="hist-meta">${escapeHTML(v.meta)}</span>
+        </span>
+        <button class="mini hist-remove" type="button" aria-label="${removeLabel}" title="${removeLabel}">×</button>
+      </div>`;
+  }
+
+  function historyRowHTML(e) {
+    const meta = [e.format, e.year, e.score ? '★ ' + Number(e.score).toFixed(1) : '']
+      .filter(Boolean).join(' · ');
+    const thumb = e.cover
+      ? `<img class="hist-thumb" src="${escapeHTML(e.cover)}" alt="" loading="lazy">`
+      : '<span class="hist-thumb"></span>';
+    const id = encodeURIComponent(e.id);
+    return `<div class="hist-row" role="button" tabindex="0" aria-expanded="false">
+        ${thumb}
+        <span class="hist-text">
+          <span class="hist-name">${escapeHTML(e.title || 'Untitled')}</span>
+          <span class="hist-meta">${escapeHTML(meta)}</span>
+        </span>
+        <span class="hist-time">${timeAgo(e.at)}</span>
+        <svg class="hist-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>
+        <div class="hist-actions">
+          <a class="mini primary" href="${watchHref(e)}">▶ Watch now</a>
+          <a class="mini" href="/anime/${id}">Details</a>
+        </div>
+      </div>`;
+  }
+
+  const HIST_TABS = [
+    ['history', 'History'],
+    ['keep', '★ Kept'],
+    ['ban', '⊘ Banned']
+  ];
+
+  function histPanelHTML(lists, active) {
+    const counts = { history: lists.history.length, keep: lists.keep.length, ban: lists.ban.length };
+    const tabs = HIST_TABS.map(([id, label]) => {
+      const n = id === 'history' ? counts.history + '/' + HISTORY_MAX : String(counts[id]);
+      return `<button class="hist-tab" type="button" role="tab" id="ra-hist-tab-${id}" data-tab="${id}" aria-controls="ra-hist-list" aria-selected="${id === active}">${label}<span class="hist-n">${n}</span></button>`;
+    }).join('');
+
+    let list;
+    if (active === 'history') {
+      list = lists.history.length
+        ? lists.history.map(historyRowHTML).join('')
+        : '<div class="hist-empty">No rolls yet.<br>Hit <b>Random</b> or press <b>Alt+R</b>.</div>';
+    } else if (counts[active]) {
+      list = lists[active].map((id) => listRowHTML(id, detailReady.get(id), active)).join('');
+    } else {
+      list = `<div class="hist-empty">${active === 'keep'
+        ? 'Nothing kept yet. Hit ★ Keep on a random pick.'
+        : 'Nothing banned yet. Use ⊘ Ban on a random card.'}</div>`;
+    }
+
+    const foot = active === 'history'
+      ? 'Newest first · Alt+H reopens this list'
+      : active === 'keep' ? '★ Keep adds a pick · × removes it' : '⊘ Ban hides a pick from the dice';
+
+    return `
+      <div class="hist" role="dialog" aria-modal="true" aria-label="Random picks and lists">
+        <div class="hist-head">
+          <div class="hist-tabs" role="tablist" aria-label="Lists">${tabs}</div>
+          ${counts[active] ? '<button class="mini hist-clear" type="button">Clear</button>' : ''}
+          <button class="close" type="button" aria-label="Close">✕</button>
+        </div>
+        <div class="hist-list" id="ra-hist-list" role="tabpanel" aria-labelledby="ra-hist-tab-${active}">${list}</div>
+        <div class="hist-foot">${foot}</div>
+      </div>`;
+  }
+
+  async function openHistory(tab = 'history') {
+    const [savedHistory, savedKeep, savedBan] = await Promise.all([
+      store.get(HISTORY_KEY),
+      store.get(KEEP_KEY),
+      store.get(BAN_KEY)
+    ]);
+    const lists = {
+      history: (savedHistory || []).filter((e) => e && e.id),
+      keep: (savedKeep || []).filter(Boolean),
+      ban: (savedBan || []).filter(Boolean)
     };
+    const stage = openOverlay();
+    let active = lists[tab] ? tab : 'history';
 
-    rowsEls.forEach((row) => {
-      row.addEventListener('click', (ev) => {
-        if (ev.target.closest('.hist-actions')) return;
-        toggleRow(row);
+    function paint() {
+      stage.innerHTML = histPanelHTML(lists, active);
+      wire();
+    }
+
+    function wire() {
+      const closeBtn = stage.querySelector('.hist .close');
+      if (closeBtn) closeBtn.addEventListener('click', closeOverlay);
+
+      stage.querySelectorAll('.hist-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (btn.dataset.tab === active) return;
+          active = btn.dataset.tab;
+          paint();
+          const sel = stage.querySelector('.hist-tab[aria-selected="true"]');
+          if (sel) sel.focus({ preventScroll: true });
+        });
       });
-      row.addEventListener('keydown', (ev) => {
-        if (ev.target !== row) return;
-        if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar') {
-          ev.preventDefault();
+
+      const clear = stage.querySelector('.hist-clear');
+      if (clear) {
+        clear.addEventListener('click', () => {
+          if (active === 'keep') { lists.keep = []; store.set(KEEP_KEY, []); }
+          else if (active === 'ban') { lists.ban = []; store.set(BAN_KEY, []); }
+          else { lists.history = []; store.set(HISTORY_KEY, []); store.set(RECENT_KEY, []); }
+          paint();
+        });
+      }
+
+      if (active === 'history') wireHistory();
+      else wireList();
+    }
+
+    function wireHistory() {
+      stage.querySelectorAll('img.hist-thumb').forEach((img) => {
+        img.addEventListener('error', () => {
+          const plate = document.createElement('span');
+          plate.className = 'hist-thumb';
+          img.replaceWith(plate);
+        });
+      });
+
+      const rowsEls = stage.querySelectorAll('.hist-row');
+      const toggleRow = (row) => {
+        const isOpen = row.getAttribute('aria-expanded') === 'true';
+        rowsEls.forEach((other) => other.setAttribute('aria-expanded', 'false'));
+        if (!isOpen) row.setAttribute('aria-expanded', 'true');
+      };
+
+      rowsEls.forEach((row) => {
+        row.addEventListener('click', (ev) => {
+          if (ev.target.closest('.hist-actions')) return;
           toggleRow(row);
-        }
+        });
+        row.addEventListener('keydown', (ev) => {
+          if (ev.target !== row) return;
+          if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar') {
+            ev.preventDefault();
+            toggleRow(row);
+          }
+        });
       });
-    });
-    if (rowsEls.length) rowsEls[0].focus({ preventScroll: true });
+      if (rowsEls.length) rowsEls[0].focus({ preventScroll: true });
+    }
+
+    function wireList() {
+      const listEl = stage.querySelector('.hist-list');
+      const ids = active === 'keep' ? lists.keep : lists.ban;
+      const key = active === 'keep' ? KEEP_KEY : BAN_KEY;
+      const rows = Array.from(listEl.querySelectorAll('.hist-item'));
+      const byId = new Map(rows.map((row) => [row.dataset.id, row]));
+
+      /* Delegated: hydration swaps a row for its hydrated copy, so a listener
+       * parked on the button itself would be thrown away with the old node. */
+      listEl.addEventListener('click', (ev) => {
+        const btn = ev.target.closest ? ev.target.closest('.hist-remove') : null;
+        if (!btn) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        const row = btn.closest('.hist-item');
+        const id = row && row.dataset.id;
+        if (!id) return;
+        const next = ids.filter((x) => x !== id);
+        if (key === KEEP_KEY) lists.keep = next; else lists.ban = next;
+        store.set(key, next);
+        paint();
+        /* Hydration repaints rows as answers land, so park focus on the tab
+         * (stable across those repaints) instead of a row that may swap. */
+        const tabBtn = stage.querySelector('.hist-tab[aria-selected="true"]');
+        if (tabBtn) tabBtn.focus({ preventScroll: true });
+      });
+
+      wireThumbs(listEl);
+
+      /* Rows are painted with the id as the label; each answer swaps that one
+       * row in place, so a slow or failed id never blocks the tab. */
+      hydrateDetails(ids, (id, detail) => {
+        const row = byId.get(id);
+        if (!row || !row.isConnected) return;
+        const holder = document.createElement('div');
+        holder.innerHTML = listRowHTML(id, detail, active);
+        const fresh = holder.firstElementChild;
+        if (!fresh) return;
+        row.replaceWith(fresh);
+        byId.set(id, fresh);
+        wireThumbs(fresh);
+      });
+    }
+
+    paint();
   }
 
   function escapeHTML(s) {

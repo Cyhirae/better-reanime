@@ -6,6 +6,35 @@ All notable changes to this project. Format follows
 
 ## [Unreleased]
 
+## [1.7.3] — 2026-12-11
+
+### Added
+
+- **The keep list has a face.** **Settings → Randomizer → Your lists** no longer shows only a count:
+  under **Kept for later** each kept title is a row with a 32 × 44 cover (or an initial tile when
+  the art is missing), its title linking to `https://reanime.cz/anime/<id>`, and a `×` that drops
+  just that id. An empty list keeps the plain **0** and a one-line hint instead of an empty box.
+- **Ids are hydrated, failed lookups stay usable.** `ra_keep_v1` stores ids and nothing else, so
+  every row resolves its title through `GET https://reanime.cz/api/v1/anime/<id>` — absolute,
+  because the sheet runs on a `chrome-extension://` origin — four at a time and cached in-page. A
+  title the API cannot answer shows its id as the label and is still removable.
+- **Remove and Clear both persist.** `×` deletes one id from `ra_keep_v1` and repaints the count and
+  the list on the spot; **Clear** empties the list and the block. Both write the same storage the
+  dice reads, so a kept title stays gone across a reload.
+- **`keepOnly` still rolls inside it.** The viewer is read-and-remove only: with **Roll only my keep
+  list** on, the dice keeps picking from exactly the ids left on screen, so removing a row also
+  removes it from the roll.
+- **The banned list is browsable too.** **Banned from the dice** gets the same rows under its count —
+  cover, title link, `×` — reading and writing `ra_ban_v1`; a banned id the API cannot resolve shows
+  as itself and stays removable.
+- **The history panel is the quick viewer.** The picker's History panel (header history button,
+  <kbd>Alt</kbd>+<kbd>H</kbd>) now has three tabs — **History**, **★ Kept**, **⊘ Banned** — with the
+  count in each label. Kept/Banned reuse the history row design (cover, title linking to
+  `/anime/<id>`, `×` per row), hydrate ids through the same per-title API with four workers and a
+  page-lifetime cache, and paint the id immediately so the rows are usable before titles land.
+  **Clear** acts on the active tab; the History tab keeps its watch/Details rows, expansion and
+  clear behaviour, and opening from the button or Alt+H still lands on History.
+
 ## [1.7.2] — 2026-12-11
 
 ### Fixed
