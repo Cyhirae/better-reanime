@@ -6,6 +6,17 @@ All notable changes to this project. Format follows
 
 ## [Unreleased]
 
+## [1.7.4] — 2026-12-11
+
+### Fixed
+
+- **A long keep/ban list no longer makes the settings sheet unusable.** The rows under **Kept for
+  later** and **Banned from the dice** now live in a bounded box — 220 px tall (180 px under 760 px
+  wide) with its own themed scrollbar, the same accent thumb as the pane — so thirty kept titles
+  scroll inside the panel instead of stretching it and burying lists, click behaviour and the reset
+  button. Rows keep their height (`align-content: start` stops a short list from stretching), and
+  the empty state is unchanged.
+
 ## [1.7.3] — 2026-12-11
 
 ### Added

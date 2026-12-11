@@ -133,25 +133,30 @@ body {
 
 /* Painted from --acc, so every skin gets its own scrollbar. */
 .pane-wrap,
-.queue-list {
+.queue-list,
+.keep-list {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in oklch, var(--acc) 38%, transparent) transparent;
 }
 
 .pane-wrap::-webkit-scrollbar,
-.queue-list::-webkit-scrollbar { width: 10px; height: 10px; }
+.queue-list::-webkit-scrollbar,
+.keep-list::-webkit-scrollbar { width: 10px; height: 10px; }
 
 .pane-wrap::-webkit-scrollbar-track,
-.queue-list::-webkit-scrollbar-track { background: transparent; }
+.queue-list::-webkit-scrollbar-track,
+.keep-list::-webkit-scrollbar-track { background: transparent; }
 
 .pane-wrap::-webkit-scrollbar-thumb,
-.queue-list::-webkit-scrollbar-thumb {
+.queue-list::-webkit-scrollbar-thumb,
+.keep-list::-webkit-scrollbar-thumb {
   background: color-mix(in oklch, var(--acc) 38%, transparent);
   border-radius: 999px;
 }
 
 .pane-wrap::-webkit-scrollbar-thumb:hover,
-.queue-list::-webkit-scrollbar-thumb:hover { background: var(--acc); }
+.queue-list::-webkit-scrollbar-thumb:hover,
+.keep-list::-webkit-scrollbar-thumb:hover { background: var(--acc); }
 
 .pane { display: grid; gap: 14px; max-width: 820px; }
 
@@ -243,13 +248,22 @@ body {
 
 /* Sits under the "Kept for later" row: 32 px cover, title, remove. The title
  * column is minmax(0, 1fr) so it truncates instead of pushing the × out at
- * the two-column width. */
-.keep-list { display: grid; padding: 0 15px 6px; }
+ * the two-column width. A long list scrolls inside this box instead of
+ * stretching the pane; align-content: start stops a short list's rows from
+ * being stretched to fill the max-height. */
+.keep-list {
+  display: grid; align-content: start;
+  padding: 0 15px 6px;
+  padding-right: 17px; /* 2 px extra so the thumb clears the titles */
+  max-height: 220px; overflow-y: auto;
+  overscroll-behavior: contain;
+}
 
 .keep-item {
   display: grid; grid-template-columns: 32px minmax(0, 1fr) auto;
   align-items: center; gap: 8px;
   padding: 6px 0;
+  flex: none;
 }
 .keep-item + .keep-item { border-top: 1px solid var(--line); }
 
@@ -419,4 +433,5 @@ body {
   .grid-2 { grid-template-columns: 1fr; }
   .theme-grid { grid-template-columns: 1fr; }
   .keep-title { font-size: 12.5px; }
+  .keep-list { max-height: 180px; }
 }

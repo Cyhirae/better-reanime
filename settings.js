@@ -49,7 +49,7 @@ if (!(window.chrome && window.chrome.storage && window.chrome.storage.local)) {
 /* The sheet prints its version from the manifest, so a bump is one edit in
  * manifest.json instead of three strings drifting. */
 const VERSION = (() => {
-  try { return chrome.runtime.getManifest().version; } catch { return '1.7.1'; }
+  try { return chrome.runtime.getManifest().version; } catch { return '1.7.4'; }
 })();
 
 const BRA = window.__bra;
