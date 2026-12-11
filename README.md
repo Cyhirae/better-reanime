@@ -5,7 +5,7 @@
 **A random anime picker and ten selectable skins for [reanime.cz](https://reanime.cz).**
 
 ![Manifest V3](https://img.shields.io/badge/manifest-v3-4c1?style=flat-square)
-![Version](https://img.shields.io/badge/version-1.7.1-4c1?style=flat-square)
+![Version](https://img.shields.io/badge/version-1.7.4-4c1?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
 
 <img src="screenshots/preview-themes.jpg" alt="Nine skins: Christmas, Halloween, Sakura, Summer Matsuri, Momiji, Hatsumode, Neon District, Ink &amp; Halftone, Pastoral Dusk" width="100%">
@@ -64,8 +64,9 @@ writes. Halloween is listed with the official set; the skin itself is this repos
 A queue of episodes that plays across shows, so a night's watching is one click from the first episode.
 
 - **Add from anywhere** — every poster card (browse grids, Continue Watching, related series) and
-  every row of the site's search window has a queue button; the **Latest Episodes** cards queue the
-  episode they show in one click, without opening the picker. It opens the episode picker: sub/dub,
+  every row of the site's search window has a queue button; the **Latest Episodes** cards — each an
+  `?ep=latest` link that names no episode — queue the episode they show in one click, without
+  opening the picker. Any card's queue button opens an episode picker: sub/dub,
   **All**, **First 12**, a **from–to range**, or tick individual episodes (filler/recap badges, and
   rows the chosen language cannot play are disabled). Movies add a single item.
 - **Its own header button** — sits with the dice, history and gear. The badge counts what is left;
@@ -84,8 +85,8 @@ A queue of episodes that plays across shows, so a night's watching is one click 
 ### ✨ Extras
 
 Optional behaviour, each with its own switch in the settings sheet: the dice switches sit in
-**Randomizer** with the picker settings, the skin ones in **Themes & page** under the skin list. With every switch off the
-extension behaves exactly like 1.5.0.
+**Randomizer** with the picker settings, the skin ones in **Themes & page** under the skin list.
+With every switch off you get just the picker, the queue and the skins.
 
 **Dice & discovery** (on by default — they are extra options in the picker)
 
@@ -96,7 +97,7 @@ extension behaves exactly like 1.5.0.
 | **Hidden gems** | Prefer highly rated titles with low popularity — what the trending rail never shows. |
 | **Runtime budget** | Episode length ceiling: 25, 45 or 60 minutes. |
 | **Dub preference** | Only titles with a dub, opened on the dub track. |
-| **Keep / ban lists** | ★ keeps a pick, ✕ bans it from the dice for good. Both lists are browsable — **Settings → Randomizer → Your lists** (cover, link, remove) and the **★ Kept / ⊘ Banned** tabs in the History panel (header history button or <kbd>Alt</kbd>+<kbd>H</kbd>). The picker can roll only your keep list. |
+| **Keep / ban lists** | ★ keeps a pick, ⊘ bans it from the dice for good. Both lists are browsable — **Settings → Randomizer → Your lists** (cover, link, remove) and the **★ Kept / ⊘ Banned** tabs in the History panel (header history button or <kbd>Alt</kbd>+<kbd>H</kbd>). The picker can roll only your keep list. |
 | **Popular ↔ deep cut** | A slider weighting the dice between the mainstream and obscure, well-rated titles. |
 | **Share a pick** | Copies `Title (year, ★8.4) — link` to the clipboard. |
 
@@ -133,33 +134,39 @@ extension behaves exactly like 1.5.0.
 
 ## Install
 
-Not on any store — load it unpacked. The repository root is the Chromium
-extension; the Firefox build is generated from the same sources (see
+Not on any store — take a release, or load the sources unpacked. Every release carries
+`better-reanime-chrome-<version>.zip` and `better-reanime-firefox-<version>.zip` / `.xpi`,
+built from `dist/`. The repository root is the Chromium extension; the Firefox build is
+generated from the same sources (see
 [Firefox](#firefox-and-forks-floorp-zen-librewolf)).
 
 ### Chromium (Chrome, Edge, Brave, Vivaldi)
 
-1. Clone or download this repository.
+1. Download `better-reanime-chrome-<version>.zip` from the
+   [latest release](https://github.com/Cyhirae/better-reanime/releases/latest) — or clone this
+   repository — and unpack it.
 2. Open `chrome://extensions` (or `edge://extensions`).
 3. Turn on **Developer mode**.
-4. **Load unpacked** → pick this repository's root folder (the one with `manifest.json`).
+4. **Load unpacked** → pick the unpacked folder (the one with `manifest.json`).
 5. Reload reanime.cz.
 
 ### Firefox (and forks: Floorp, Zen, LibreWolf)
 
 Firefox needs its own manifest (`browser_specific_settings`, no Chromium-only
-keys), so build the Firefox folder/zip first:
+keys). Take `better-reanime-firefox-<version>.xpi` from the
+[latest release](https://github.com/Cyhirae/better-reanime/releases/latest), or build the
+Firefox folder/zip yourself:
 
 ```bash
-node tools/build.mjs firefox      # writes dist/firefox/ and dist/better-reanime-firefox-<version>.zip
+node tools/build.mjs firefox      # writes dist/firefox/ and dist/better-reanime-firefox-<version>.zip (+ .xpi)
 ```
 
 Then either:
 
 - **Temporary** — open `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on…**
-  → pick `dist/firefox/manifest.json` (or the zip). Gone on restart.
+  → pick `dist/firefox/manifest.json` (or the zip/.xpi). Gone on restart.
 - **Permanent (unbranded builds)** — `about:config` →
-  `xpinstall.signatures.required = false`, then `about:addons` → gear → **Install Add-on From File** → the zip.
+  `xpinstall.signatures.required = false`, then `about:addons` → gear → **Install Add-on From File** → the .xpi.
   Regular Firefox/Floorp releases refuse unsigned add-ons; there, `about:debugging` per session is the way in.
 
 Picking a theme applies instantly, no reload needed. The choice is stored in
@@ -184,11 +191,12 @@ themes/extras.css       night dim, compact grid and 18+ cover blur (any theme)
 themes/<id>.css         one self-contained skin per theme
 themes/img/             sprites and motifs (snow, frost, bats, petals, blossoms, maple,
                         hanabi, koban, manga burst, clouds, soot, vine, logos)
-background.js           toolbar icon: no popup — opens the settings sheet on a reanime tab
+background.js           toolbar icon: opens the settings sheet on a reanime tab (no popup)
 settings.html / .css / .js   the settings sheet: rail, picker, themes, queue, autosave
 settings-host.js / .css  the in-page overlay; also intercepts the site's own Settings button
 random.js / random.css  header buttons, preview card, history panel, dice extras
-queue.js / queue.css    episode queue: card buttons, picker, panel, auto-next bridge
+queue.js / queue.css    episode queue: card buttons, picker, panel, auto-next bridge; a
+                        `?ep=latest` card resolves through `/api/v1/anime/<id>/episodes`
 lib/features.js         the 1.6.0 feature switches (one registry for settings + scripts)
 harness.html            local preview harness (see below)
 tools/build.mjs         assembles dist/chrome and dist/firefox (+ zips) from these sources
@@ -273,8 +281,8 @@ The settings sheet picks the new theme up automatically — it builds its lists 
 
 The site is behind a login, so the repository ships a harness that dresses a page as the browsing
 grid and runs the real `lib/theme.js`, `lib/features.js`, `themes/apply.js` and `queue.js` against it
-(chrome APIs stubbed, the `/api/v1` catalogue mocked). The bottom-right bar flips the 1.6.0 extras,
-including the generated palette:
+(chrome APIs stubbed, the `/api/v1` catalogue mocked). The bottom-right bar flips the feature
+switches, including the generated palette:
 
 ```bash
 python -m http.server 8790 --bind 127.0.0.1
