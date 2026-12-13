@@ -15,3 +15,6 @@ dist/
 # local scratch
 shots/
 .tmp/
+
+# agent workspace (plans, scratch)
+.hermes/

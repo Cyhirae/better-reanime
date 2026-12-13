@@ -35,8 +35,12 @@
 
 /* ------------------------------------------------------------- card button */
 
-.rq-host {
-  /* the site's cards are anchors; the button is positioned inside them */
+/* The button is positioned inside the card. `:where()` keeps this at zero
+ * specificity: a site rule that positions the card itself (absolute, fixed)
+ * still wins, exactly as it did when the old code only wrote the inline
+ * position for cards whose computed position was `static` — but without the
+ * getComputedStyle() call, which forced a full restyle per card. */
+:where(.rq-host) {
   position: relative;
 }
 

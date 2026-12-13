@@ -700,15 +700,37 @@
     return true;
   }
 
+  /* Buttons go in six per frame instead of all at once. Appending three dozen
+   * of them in a single pass restyles every card at the same moment, which cost
+   * the page ~300 ms to a full grid on /home; six per frame is invisible, since
+   * a button only appears when its card is hovered. */
+  const insertQueue = [];
+  let insertFrame = 0;
+
+  function pumpInserts() {
+    if (insertFrame) return;
+    insertFrame = requestAnimationFrame(() => {
+      insertFrame = 0;
+      for (const job of insertQueue.splice(0, 6)) {
+        try { job(); } catch { /* card went away mid-queue */ }
+      }
+      if (insertQueue.length) pumpInserts();
+    });
+  }
+
+  function enqueueButton(anchor, btn) {
+    insertQueue.push(() => placeButton(anchor, btn));
+    pumpInserts();
+  }
+
+  /* Placing the button must not read layout or computed style: with a skin's
+   * stylesheet loaded, getComputedStyle() forces a synchronous restyle of the
+   * whole grid (~100 ms on a 250-card page) and this runs once per card. The
+   * host is made relative by `.rq-host` in queue.css, so no read is needed. */
   function placeButton(anchor, btn) {
-    const cs = getComputedStyle(anchor);
-    if (cs.position === 'static') anchor.style.position = 'relative';
     anchor.classList.add('rq-host');
     anchor.appendChild(btn);
-    /* wide rows (Continue Watching strips) take the edge position; posters
-     * keep the top-right corner. Images often have no layout yet at inject
-     * time, so measure again on the next frame and by refineRowButtons(). */
-    requestAnimationFrame(() => measureCard(btn));
+    queueMeasure(btn);
   }
 
   function scanCards() {
@@ -730,7 +752,7 @@
         e.stopPropagation();
         openPicker(id, cardMeta(anchor));
       });
-      placeButton(anchor, btn);
+      enqueueButton(anchor, btn);
     }
   }
 
@@ -770,7 +792,7 @@
         e.stopPropagation();
         addEpisodeFromCard(btn, loc, meta);
       });
-      placeButton(anchor, btn);
+      enqueueButton(anchor, btn);
     }
   }
 
@@ -915,8 +937,6 @@
       if (!title) continue;
       const img = row.querySelector('img');
 
-      const cs = getComputedStyle(row);
-      if (cs.position === 'static') row.style.position = 'relative';
       row.classList.add('rq-host');
 
       const btn = document.createElement('button');
@@ -956,20 +976,65 @@
     scanSearchRows();
   }
 
-  function measureCard(btn) {
-    if (!btn || btn.dataset.measured === '1') return;
-    const anchor = btn.parentElement;
-    if (!anchor) return;
-    const r = anchor.getBoundingClientRect();
-    if (!r.height) return; /* not laid out yet */
-    btn.dataset.measured = '1';
-    if (r.height < 96 || r.width / r.height > 1.7) btn.classList.add('rq-add-row');
+  /* The queue button on every card is chrome, not content. Inserting three dozen
+   * of them (each a DOM node, a class and a measured rect) while the site is
+   * still rendering its grid costs the page its first frames — the cards finish
+   * ~1.6 s later than the same page with no buttons. So card decoration waits
+   * for the grid to settle: idle time, or 600 ms at the latest. The header
+   * button, which is what a user reaches for first, still mounts immediately. */
+  let surfaceScanQueued = false;
+  function deferSurfaceScan() {
+    if (surfaceScanQueued) return;
+    surfaceScanQueued = true;
+    const run = () => { surfaceScanQueued = false; scanSurfaces(); };
+    /* Waiting for `load` matters: requestIdleCallback alone fires in the gaps
+     * between the site's own card batches, so the buttons still land in the
+     * middle of the grid render (~2.0 s to a full grid). After load the grid is
+     * up, and the buttons cost the page nothing it can see — they are invisible
+     * until hover anyway. */
+    const later = () => {
+      if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 800 });
+      else setTimeout(run, 400);
+    };
+    if (document.readyState === 'complete') later();
+    else window.addEventListener('load', () => setTimeout(later, 250), { once: true });
   }
+
+  /* Measuring is batched: queue the buttons, then read every rect in one frame
+   * (all reads, then all writes) instead of one rAF and one forced layout per
+   * card. Cards that are not laid out yet are retried by refineRowButtons(). */
+  const pendingMeasure = new Set();
+  let measureFrame = 0;
+
+  function queueMeasure(btn) {
+    pendingMeasure.add(btn);
+    if (measureFrame) return;
+    measureFrame = requestAnimationFrame(() => {
+      measureFrame = 0;
+      const batch = [...pendingMeasure];
+      pendingMeasure.clear();
+      const marks = [];
+      for (const b of batch) {
+        if (!b || b.dataset.measured === '1') continue;
+        const anchor = b.parentElement;
+        if (!anchor) continue;
+        const r = anchor.getBoundingClientRect();
+        if (!r.height) continue; /* not laid out yet — refineRowButtons retries */
+        marks.push([b, r.height < 96 || r.width / r.height > 1.7]);
+      }
+      for (const [b, isRow] of marks) {
+        b.dataset.measured = '1';
+        if (isRow) b.classList.add('rq-add-row');
+      }
+    });
+  }
+
+  function measureCard(btn) { queueMeasure(btn); }
 
   function refineRowButtons() {
     for (const btn of document.querySelectorAll('.rq-add')) {
       if (btn.dataset.measured === '1') continue;
-      measureCard(btn);
+      queueMeasure(btn);
     }
   }
 
@@ -1462,19 +1527,40 @@
 
   function wire() {
     mountButton();
-    scanSurfaces();
+    deferSurfaceScan();
     initWatchPage();
 
-    const mo = new MutationObserver(() => {
-      mountButton();
-      scanSurfaces();
+    /* The site renders grids card by card, so this observer fires constantly
+     * while a page loads. It used to answer every batch with three
+     * document-wide sweeps (each of which, with a skin's stylesheet loaded,
+     * costs ~100 ms of style recalc). Now a burst of mutations is coalesced
+     * into one scan, and batches that added nothing card-shaped are ignored
+     * outright. */
+    const CARDISH = 'a[href*="/anime/"], a[href*="/watch/"], li.search-row, header';
+    let scanTimer = 0;
+    const scheduleScan = () => {
+      if (scanTimer) return;
+      scanTimer = setTimeout(() => { scanTimer = 0; mountButton(); deferSurfaceScan(); }, 120);
+    };
+    const mo = new MutationObserver((records) => {
+      for (const rec of records) {
+        for (const node of rec.addedNodes) {
+          if (node.nodeType !== 1) continue;
+          /* our own buttons are childList records too — skip them cheaply */
+          if (node.classList && node.classList.contains('rq-add')) continue;
+          if (node.matches(CARDISH) || node.querySelector(CARDISH)) { scheduleScan(); return; }
+        }
+      }
     });
     mo.observe(document.documentElement, { childList: true, subtree: true });
 
-    /* SPA fallbacks: attributes are rewritten constantly, and the site can
-     * swap the whole grid without a childList record this observer sees in
-     * time. Two slow ticks cover both without polling the DOM hard. */
-    setInterval(() => { mountButton(); scanSurfaces(); refineRowButtons(); }, 1800);
+    /* SPA fallback: attributes are rewritten constantly, and the site can swap
+     * the whole grid without a childList record this observer sees in time. A
+     * slow tick covers both, and a hidden tab does no work at all. */
+    setInterval(() => {
+      if (document.hidden) return;
+      mountButton(); deferSurfaceScan(); refineRowButtons();
+    }, 1800);
 
     /* watch page: keep auto-next off and the URL on the queued episode */
     setInterval(async () => {

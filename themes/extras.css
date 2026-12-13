@@ -7,7 +7,6 @@
  *
  * The attributes are written by themes/apply.js:
  *   data-bra-dim          night dim overlay, value kept in --bra-dim
- *   data-bra-compact      denser poster grid
  *   data-bra-adultblur    blur covers marked data-bra-adult="1"
  */
 
@@ -33,25 +32,6 @@ html[data-bra-dim] body::after {
 /* the watch page keeps the picture bright: the applier drops the attribute
    there, but the rule is belt and braces for the first frame of a navigation */
 html[data-bra-dim]:is([data-bra-watch]) body::after { display: none; }
-
-/* --------------------------------------------------------------- compact grid */
-
-/* The site's poster wall is `grid grid-cols-1 gap-6 … grid-cols-2 sm:grid-cols-4
- * md:grid-cols-5 lg:grid-cols-6`. Matching `[class*="grid-cols"]` alone also
- * caught the hero rows (`md:grid-cols-[1fr_1fr]`), which broke the landing page
- * into narrow slivers. So a grid only counts as a poster wall when it holds
- * card links *and* has more than five cells: a hero row has one or two even
- * though it links to a title. auto-fill then beats the breakpoint classes
- * (they are not !important) and lands eight columns at 1180px where the site
- * shows six. */
-html[data-bra-compact] main :is(.grid, [class*="grid-cols"]):has(a[href*="/anime/"], a[href*="/watch/"]):has(> *:nth-child(6)) {
-  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)) !important;
-  gap: 10px !important;
-}
-
-html[data-bra-compact] main :is(.grid, [class*="grid-cols"]):has(a[href*="/anime/"], a[href*="/watch/"]):has(> *:nth-child(6)) > * {
-  min-width: 0;
-}
 
 /* ----------------------------------------------------------------- adult cover */
 

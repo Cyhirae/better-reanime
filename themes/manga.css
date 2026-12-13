@@ -6,9 +6,12 @@
    Applied by <html data-bra-theme="manga">.
    ========================================================================== */
 
-@import url("fx.css");
-@import url("base.css");
-@import url("pages.css");
+/* fx.css, base.css and pages.css are injected by themes/apply.js as separate
+   <link>s, in this order, before this file: three parallel fetches instead of a
+   serialised @import chain that held the first card paint behind four round
+   trips. Keep the cascade order if you ever move them back inline. */
+
+
 
 /* The site chrome, poster corners, loader mask and scrollbar are shared with the
    other unofficial skins and live in themes/base.css, imported above; this file

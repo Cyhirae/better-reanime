@@ -6,6 +6,58 @@ All notable changes to this project. Format follows
 
 ## [Unreleased]
 
+## [1.7.6] — 2026-12-12
+
+### Fixed
+
+- **Unofficial skins load like 1.5.0 did again.** Measured on `/home` (49 cards, Sakura, median of 3,
+  same machine): the grid used to be complete at **5.9 s** with **67 % of frames stalling** and a
+  1.9 s worst task in 1.7.4; it is now complete at **1.3 s** with **1–2 % stalls** and a 0.26 s worst
+  task — against 1.0–1.15 s for 1.5.0, the last release before the regression. Every release was
+  measured with `tools/perf/measure.mjs` and the site's own theme stayed flat at 0.8–1.0 s at each
+  one, so it was the extension. Two causes, both introduced in 1.6.0:
+  - **The queue button was attached while the grid was still rendering.** `queue.js` inserted a
+    button into every card as the scanner found it: card completion went from ~1.1 s to ~5.4 s and
+    frames began stalling at 64 %. Decoration now waits for `load` and then idle time, and goes in
+    six buttons per frame; a button only appears on hover, so the wait is invisible.
+  - **`lib/features.js` landing triggered a second full skin repaint.** When the registry arrived
+    (document_idle, mid-render) the applier re-ran the whole theme and rewrote ten custom properties
+    on `<html>`, each of which invalidates style for the entire document — ~330 ms of the card
+    window. The re-bind now only re-resolves the skin (repainting solely if the seasonal switch moved
+    it) and applies the page extras, and the custom properties are written only when the sentinel
+    `--bra-acc` shows they are stale.
+- **The style-recalc storm underneath it.** With a skin loaded, `/home` spent ~6.3 s in style
+  recalculation against 0.2 s on the site's theme, with a 2.3 s worst task. Four causes, each
+  isolated and measured: `queue.js` calling `getComputedStyle()` per card (a synchronous restyle of
+  the whole grid, ~100 ms per call on a 250-card page) — the host is now made relative by a
+  `:where(.rq-host)` rule instead, and the wide-row decision is one batched frame of measurements;
+  a document-wide `MutationObserver` answering every DOM batch with three sweeps — bursts are now
+  coalesced into one scan and dropped unless the batch added something card-shaped; the applier
+  reading the skin's logo colours with `getComputedStyle(<html>)` on every re-assert — read once per
+  theme now; and `themes/base.css` + `themes/pages.css` repeating a seven-branch
+  `html:is([data-bra-theme="…"], …):root` prefix on all 712 of their rules — one `html[data-bra-skin]`
+  attribute is equally specific and halves both files (130 KB → 62 KB, 119 KB → 56 KB).
+- **Skin stylesheets load in parallel.** `themes/<skin>.css` no longer `@import`s fx, base and pages:
+  the applier injects the four as separate `<link>`s in the same cascade order, so the first card rule
+  no longer waits behind four chained requests.
+- A background tab does no re-assert work: the 1.5 s theme tick and the 1.8 s queue sweep both skip
+  `document.hidden`.
+
+### Removed
+
+- **Compact grid**, **Custom palette skin**, **Palette accent** and **Palette background** are gone
+  from **Settings → Themes & page**, together with the generated **Palette** skin they configured.
+  Night dim, Blur 18+ covers and the seasonal switch stay.
+- Stale stored keys for those controls are ignored, and a stored `theme: "custom"` falls back to
+  **Site default** — no migration step.
+
+### Added
+
+- `tools/perf/` — the rig this release was decided with: `measure.mjs` reports style recalculation,
+  task time, the worst task, when the grid fills in and how many frames stall for an unpacked build;
+  `verify.mjs` asserts the skin, queue buttons, logo, FX layer, per-skin route theming and the removed
+  settings rows in one run. Both drive a throwaway Chromium over CDP and need only node 22+.
+
 ## [1.7.4] — 2026-12-11
 
 ### Fixed

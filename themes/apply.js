@@ -38,10 +38,21 @@
   const LINK_ID = 'bra-theme-css';
   const FX_ID = 'bra-theme-fx';
   const FX_CSS_ID = 'bra-fx-css';
+  const BASE_CSS_ID = 'bra-base-css';
+  const PAGES_CSS_ID = 'bra-pages-css';
+  const SKIN_ATTR = 'data-bra-skin';
   const CACHE_KEY = 'bra_theme_cache';
   const ANIM_CACHE_KEY = 'bra_anim_cache';
   const ANIM_ATTR = 'data-bra-anim';
   const OUR_CLASSES = ['xmas', 'xmas-arrive', 'xmas-swap', 'xf-caps'];
+
+  /* The seven skins that share themes/base.css + themes/pages.css. They scope
+   * those sheets on one attribute (data-bra-skin) instead of a seven-branch
+   * `:is([data-bra-theme="…"], …)` prefix on every rule — same specificity, one
+   * attribute test per rule instead of seven, and a prelude short enough that
+   * the two sheets together lost ~130 KB. Halloween is one of the site's own
+   * skins and is deliberately not in this set. */
+  const SHARED_SKINS = new Set(['sakura', 'matsuri', 'momiji', 'hatsumode', 'cyberpunk', 'manga', 'ghibli']);
 
   /* 1.6.0 extras. lib/features.js is registered by the *second* content
    * script (document_idle), so `window.__braFeatures` is still empty when this
@@ -54,7 +65,6 @@
   const featOn = (id) => { const api = featApi(); return !!(api && features && api.isOn(features, id)); };
 
   const EXTRAS_CSS_ID = 'bra-extras-css';
-  const CUSTOM_CSS_ID = 'bra-custom-css';
   const ADULT_CACHE_KEY = 'bra_adult_v1';
 
   let theme = 'default';      // resolved (the seasonal switch can override)
@@ -289,7 +299,28 @@
     (document.head || document.documentElement).appendChild(link);
   }
 
-  /* ---------------------------------------------------------------- helpers */
+  /** Remove one of the injected <link>s if it is still there. */
+  function dropCss(id) {
+    const link = document.getElementById(id);
+    if (link) link.remove();
+  }
+
+  /* Reading the skin's two logo colours needs a computed style on <html>, which
+   * forces a synchronous restyle of whatever is pending. In a card grid with a
+   * skin loaded that measured ~100 ms, and the 1.5 s re-assert paid it on every
+   * tick for values that only change when the stylesheet does. Cached per theme;
+   * an empty read (sheet not loaded yet) is not cached, so the next call retries. */
+  let logoVarsFor = '';
+  let logoVarsCache = { ink: '', hot: '' };
+  function logoVars() {
+    if (logoVarsFor === theme) return logoVarsCache;
+    const cs = getComputedStyle(document.documentElement);
+    const ink = cs.getPropertyValue('--bra-logo-ink').trim();
+    const hot = cs.getPropertyValue('--bra-logo-ink-hot').trim();
+    logoVarsCache = { ink, hot };
+    logoVarsFor = (ink && hot) ? theme : '';
+    return logoVarsCache;
+  }
 
   function ensureFx(markup) {
     if (!markup) return;
@@ -347,19 +378,16 @@
     if (link) link.remove();
     const fxBase = document.getElementById(FX_CSS_ID);
     if (fxBase) fxBase.remove();
-    const custom = document.getElementById(CUSTOM_CSS_ID);
-    if (custom) custom.remove();
     restoreLogo();
     restoreFooterLogo();
     dropLogoTint();
     const fx = document.getElementById(FX_ID);
     if (fx) fx.remove();
+    dropCss(BASE_CSS_ID);
+    dropCss(PAGES_CSS_ID);
     const root = document.documentElement;
+    root.removeAttribute(SKIN_ATTR);
     for (const key of Object.keys(BRA.vars('default'))) root.style.removeProperty(key);
-    // the generated palette lives in inline properties, not in BRA.vars() —
-    // leaving them behind tinted the next skin with the last palette
-    root.style.removeProperty('--bra-custom-acc');
-    root.style.removeProperty('--bra-custom-bg');
   }
 
   /* Only remove classes that exist: classList.remove() rewrites the class
@@ -474,9 +502,7 @@
     /* The theme's two colours come from its own stylesheet; the artwork is
      * repainted in them once and cached, so switching back to a skin costs
      * nothing. */
-    const root = getComputedStyle(document.documentElement);
-    const ink = root.getPropertyValue('--bra-logo-ink').trim();
-    const hot = root.getPropertyValue('--bra-logo-ink-hot').trim();
+    const { ink, hot } = logoVars();
     if (!ink || !hot) {
       if (origSrc) apply(origSrc);
       return;
@@ -490,8 +516,7 @@
 
     paintArt(origSrc, inkRgb, hotRgb).then((art) => {
       if (!art || theme !== id) return;
-      const now = getComputedStyle(document.documentElement);
-      if (now.getPropertyValue('--bra-logo-ink').trim() !== ink) return; // theme moved on
+      if (logoVars().ink !== ink) return; // theme moved on
       apply(art.rest);
       img.dataset.braLogoArt = want;
       syncVeil(img, art.hot);
@@ -541,9 +566,7 @@
 
     if (!LOGO_TINT.has(id)) { reset(); return; }
 
-    const root = getComputedStyle(document.documentElement);
-    const ink = root.getPropertyValue('--bra-logo-ink').trim();
-    const hot = root.getPropertyValue('--bra-logo-ink-hot').trim();
+    const { ink, hot } = logoVars();
     if (!ink || !hot) { reset(); return; }
     const want = `${id}|${ink}|${hot}`;
     if (img.dataset.braFooterArt === want) return;
@@ -554,8 +577,7 @@
 
     paintArt(origSrc, inkRgb, hotRgb).then((art) => {
       if (!art || theme !== id) return;
-      const now = getComputedStyle(document.documentElement);
-      if (now.getPropertyValue('--bra-logo-ink').trim() !== ink) return; // theme moved on
+      if (logoVars().ink !== ink) return; // theme moved on
       if (source) source.setAttribute('srcset', art.rest);
       if (img.getAttribute('src') !== art.rest) img.setAttribute('src', art.rest);
       img.dataset.braFooterArt = want;
@@ -564,8 +586,8 @@
 
   /* ---------------------------------------------------------------- extras */
 
-  /* data-bra-dim / data-bra-compact / data-bra-adultblur and the generated
-   * palette skin. These apply on every theme, including "Site default", so the
+  /* data-bra-dim and data-bra-adultblur. These apply on every theme, including
+   * "Site default", so the
    * shared rules live in themes/extras.css (loaded on demand) rather than in
    * themes/base.css, which only the unofficial skins import. */
 
@@ -578,76 +600,6 @@
     link.rel = 'stylesheet';
     link.href = chrome.runtime.getURL('themes/extras.css');
     (document.head || document.documentElement).appendChild(link);
-  }
-
-  /* The generated "Palette" skin: the site's own design, recoloured from the
-   * two colours in the Extras tab. Written as one style element so a colour
-   * change lands without a reload; no per-skin stylesheet to package. */
-  function paintCustomPalette() {
-    const root = document.documentElement;
-    if (!root) return;
-    let style = document.getElementById(CUSTOM_CSS_ID);
-
-    if (theme !== 'custom') {
-      if (style) style.remove();
-      root.style.removeProperty('--bra-custom-acc');
-      root.style.removeProperty('--bra-custom-bg');
-      return;
-    }
-
-    const on = featOn('customSkin');
-    const acc = on && features ? features.customAccent : '#8dff2e';
-    const bg = on && features ? features.customBg : '#0b0d0b';
-    root.style.setProperty('--bra-custom-acc', acc);
-    root.style.setProperty('--bra-custom-bg', bg);
-
-    if (!style) {
-      style = document.createElement('style');
-      style.id = CUSTOM_CSS_ID;
-      (document.head || root).appendChild(style);
-    }
-    if (style.dataset.painted === `${acc}|${bg}`) return;
-    style.dataset.painted = `${acc}|${bg}`;
-
-    style.textContent = `
-      html[data-bra-theme="custom"]:root {
-        --background: var(--bra-custom-bg);
-        --card: color-mix(in srgb, var(--bra-custom-bg) 84%, #fff);
-        --border: color-mix(in srgb, var(--bra-custom-acc) 18%, var(--bra-custom-bg));
-        --primary: var(--bra-custom-acc);
-        --primary-foreground: #05100a;
-        --ring: var(--bra-custom-acc);
-      }
-      html[data-bra-theme="custom"] { background-color: var(--bra-custom-bg); }
-      html[data-bra-theme="custom"] :is(button, a, div)[class*="bg-primary"] {
-        background-color: var(--bra-custom-acc) !important;
-        color: #05100a !important;
-      }
-      html[data-bra-theme="custom"] .header-cta,
-      html[data-bra-theme="custom"] button.header-cta {
-        background: var(--bra-custom-acc) !important;
-        color: #05100a !important;
-      }
-      html[data-bra-theme="custom"].header-cta:hover { filter: brightness(1.08); }
-      html[data-bra-theme="custom"] .h-6.w-1.rounded-full.bg-primary { background-color: var(--bra-custom-acc) !important; }
-      html[data-bra-theme="custom"] ::selection {
-        background: var(--bra-custom-acc);
-        color: #05100a;
-      }
-      html[data-bra-theme="custom"]::-webkit-scrollbar { width: 10px; }
-      html[data-bra-theme="custom"]::-webkit-scrollbar-track { background: color-mix(in srgb, var(--bra-custom-bg) 70%, #000); }
-      html[data-bra-theme="custom"]::-webkit-scrollbar-thumb {
-        background: color-mix(in srgb, var(--bra-custom-acc) 45%, #333);
-        border-radius: 6px;
-      }
-      html[data-bra-theme="custom"] a.group > div[class*="aspect-"] > div[class*="overflow-hidden"]:after {
-        content: "";
-        position: absolute; inset: 0; pointer-events: none;
-        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bra-custom-acc) 35%, transparent);
-        opacity: 0; transition: opacity .2s ease;
-      }
-      html[data-bra-theme="custom"] a.group:hover > div[class*="aspect-"] > div[class*="overflow-hidden"]:after { opacity: 1; }
-    `;
   }
 
   /* 18+ covers: the rating lives on the detail endpoint, so it is fetched once
@@ -740,9 +692,6 @@
       root.removeAttribute('data-bra-dim');
     }
 
-    if (featOn('compactGrid')) root.setAttribute('data-bra-compact', 'on');
-    else root.removeAttribute('data-bra-compact');
-
     const blur = featOn('blurAdult');
     if (blur) {
       root.setAttribute('data-bra-adultblur', 'on');
@@ -752,8 +701,7 @@
       root.removeAttribute('data-bra-adultblur');
     }
 
-    ensureExtrasCss(dim > 0 && !watchPage || featOn('compactGrid') || blur);
-    paintCustomPalette();
+    ensureExtrasCss(dim > 0 && !watchPage || blur);
   }
 
   /* ------------------------------------------------------------------- paint */
@@ -767,22 +715,6 @@
     // not silently drop it back to whatever the CSS defaults to
     if (root.getAttribute(ANIM_ATTR) !== anim) root.setAttribute(ANIM_ATTR, anim);
 
-    if (theme === 'custom') {
-      /* generated palette: no stylesheet to load, the style element is built
-       * from the two colours and the site's own tokens. The attribute matters:
-       * every generated rule is scoped to html[data-bra-theme="custom"]. */
-      if (root.classList.contains('xmas')) stripXmasClasses();
-      if (root.hasAttribute('data-xmas-style')) root.removeAttribute('data-xmas-style');
-      if (root.getAttribute('data-bra-theme') !== 'custom') root.setAttribute('data-bra-theme', 'custom');
-      const staleLink = document.getElementById(LINK_ID);
-      if (staleLink) staleLink.remove();
-      paintCustomPalette();
-      syncLogo(theme);
-      syncFooterLogo(theme);
-      applyExtras();
-      return;
-    }
-
     if (theme === 'xmas') {
       dropLogoTint();
       syncLogo(theme);
@@ -793,7 +725,7 @@
       ensureCss(LINK_ID, 'themes/xmas.css');
       ensureFx(FX.xmas);
       /* the seasonal pick resolves to this branch, so the page extras have to be
-       * applied here too or dim/compact/blur would only work off-season */
+       * applied here too or dim and the cover blur would only work off-season */
       applyExtras();
       return;
     }
@@ -807,6 +739,17 @@
       dropLogoTint();
     }
     ensureCss(FX_CSS_ID, 'themes/fx.css');
+    if (SHARED_SKINS.has(theme)) {
+      /* fx, base and pages go in as three parallel <link>s instead of a
+       * serialised @import chain inside the skin file: same cascade order (base
+       * and pages before the skin's own rules), but the grid is not held up by
+       * four chained fetches before a single card rule can apply. */
+      ensureCss(BASE_CSS_ID, 'themes/base.css');
+      ensureCss(PAGES_CSS_ID, 'themes/pages.css');
+    } else {
+      dropCss(BASE_CSS_ID);
+      dropCss(PAGES_CSS_ID);
+    }
     ensureCss(LINK_ID, `themes/${theme}.css`);
     ensureFx(FX[theme]);
     syncLogo(theme);
@@ -823,12 +766,23 @@
    * than throwing. */
   let featBound = false;
 
+  /* The registry lands one idle script after this one. Re-painting the whole skin
+   * for it is expensive (a full-document restyle with ~3 000 skin rules lands
+   * mid-render and delayed the card grid by ~330 ms), and unnecessary: the only
+   * switches that change the paint are the seasonal theme and the page extras.
+   * So: re-resolve the skin, repaint only if it actually moved, then apply the
+   * extras on their own. */
+  function applyFeatures() {
+    if (resolveTheme(rawTheme) !== theme) { apply(rawTheme); return; }
+    applyExtras();
+  }
+
   function bindFeatures() {
     const api = featApi();
     if (!api || featBound) return !!api;
     featBound = true;
-    api.get().then((next) => { features = next; apply(rawTheme); }).catch(() => {});
-    api.watch((next) => { features = next; apply(rawTheme); });
+    api.get().then((next) => { features = next; applyFeatures(); }).catch(() => {});
+    api.watch((next) => { features = next; applyFeatures(); });
     return true;
   }
 
@@ -837,18 +791,30 @@
     theme = resolveTheme(next);
     const root = document.documentElement;
     if (!root) return;
+    logoVarsFor = '';   // the skin's logo colours are read again for the new one
 
     // cache the pick, not the resolved skin: writing the seasonal skin here
     // made the next boot believe the user had chosen it by hand
     try { localStorage.setItem(CACHE_KEY, rawTheme); } catch {}
 
-    // extension-owned CSS variables (header buttons, any injected markup)
+    /* Extension-owned CSS variables (header buttons, injected markup). Writing a
+     * custom property on <html> invalidates style for the whole document, so the
+     * re-assert paths only touch them when the sentinel actually differs — the
+     * 1.5 s tick used to rewrite all ten on every pass, and the features re-bind
+     * did it again mid-render. */
     const vars = BRA.vars(theme);
     if (theme === 'default') {
-      for (const key of Object.keys(vars)) root.style.removeProperty(key);
-    } else {
+      if (root.style.getPropertyValue('--bra-acc')) {
+        for (const key of Object.keys(vars)) root.style.removeProperty(key);
+      }
+    } else if (root.style.getPropertyValue('--bra-acc') !== vars['--bra-acc']) {
       for (const [key, value] of Object.entries(vars)) root.style.setProperty(key, value);
     }
+
+    /* One attribute scopes themes/base.css + themes/pages.css — see SHARED_SKINS.
+     * Setting it to the same value again is a no-op for the style engine. */
+    if (SHARED_SKINS.has(theme)) root.setAttribute(SKIN_ATTR, theme);
+    else root.removeAttribute(SKIN_ATTR);
 
     if (theme === 'default') {
       // leave the site exactly as it found it, including its own skin
@@ -897,7 +863,17 @@
     watchPlayerPause();
 
     try {
-      const observer = new MutationObserver(() => { if (theme !== 'default') paint(); });
+      /* Navigation rewrites <html class>; coalesce the reply into one frame so a
+       * burst of class writes does not paint the skin several times in a row
+       * while the new page's own style work is still pending. */
+      let paintFrame = 0;
+      const observer = new MutationObserver(() => {
+        if (theme === 'default' || paintFrame) return;
+        paintFrame = requestAnimationFrame(() => {
+          paintFrame = 0;
+          if (theme !== 'default') paint();
+        });
+      });
       observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-xmas-style'] });
     } catch { /* observation is a nicety, the theme still applies */ }
 
@@ -914,7 +890,7 @@
     BRA.get().then((stored) => { if (stored !== rawTheme) apply(stored); });
     BRA.watch((next) => apply(next));
 
-    /* The seasonal switch, dim, compact grid and the cover blur are read from
+    /* The seasonal switch, dim and the cover blur are read from
      * their own storage object; re-applying the theme re-reads them, so a
      * switch flipped in the popup lands without a reload. The registry is not
      * on the page yet (see bindFeatures), so poll for it briefly — one idle
@@ -931,9 +907,11 @@
 
     // The header (and its logo) is re-created on client-side navigation; cheap
     // enough to re-assert once a second instead of observing the whole tree.
+    // A hidden tab does no work: nothing is on screen to re-assert.
     setInterval(() => {
+      if (document.hidden) return;
       if (theme !== 'default') paint();
-      else applyExtras();   // dim / compact / blur also work on "Site default"
+      else applyExtras();   // dim / blur also work on "Site default"
     }, 1500);
 
     // A document_start run has no <body> yet, so the logo filters (which must

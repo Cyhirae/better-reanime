@@ -108,8 +108,6 @@ With every switch off you get just the picker, the queue and the skins.
 | **Seasonal auto theme** | Switches the skin by date: October Halloween, December Christmas, April Sakura, August Matsuri, November Momiji. While it is on it wins over the stored pick; switch it off to get your own choice back. |
 | **Night dim** | One slider dimming every skin for late-night browsing; the watch page keeps its picture bright. |
 | **Blur 18+ covers** | Adult covers stay blurred until hover. Ratings are fetched once per title and cached. |
-| **Compact grid** | More posters per row on browsing pages. |
-| **Custom palette skin** | A generated skin from two colours, listed as **Palette** in the theme picker. |
 
 <table>
 <tr>
@@ -187,7 +185,7 @@ themes/fx.css           shared particle engine (tiling fall / rise / drift)
 themes/logo.css         shared header-logo chrome: hover layer, crossfade, lift
 themes/player.css       cross-origin flixcloud ArtPlayer skin
 themes/player.js        carries the stored theme into the player iframe, reports episode end
-themes/extras.css       night dim, compact grid and 18+ cover blur (any theme)
+themes/extras.css       night dim and 18+ cover blur (any theme)
 themes/<id>.css         one self-contained skin per theme
 themes/img/             sprites and motifs (snow, frost, bats, petals, blossoms, maple,
                         hanabi, koban, manga burst, clouds, soot, vine, logos)

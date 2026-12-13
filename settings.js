@@ -307,8 +307,7 @@ function themeCard(id) {
 }
 
 function themeGroup(group) {
-  let ids = BRA.inGroup(group.id);
-  if (!FEAT || !FEAT.isOn(feat, 'customSkin')) ids = ids.filter((id) => id !== 'custom');
+  const ids = BRA.inGroup(group.id);
   if (!ids.length) return null;
 
   const panel = document.createElement('section');
@@ -368,7 +367,6 @@ function featureRow(f, statusId) {
       feat = { ...feat, [f.id]: next };
       if (FEAT) await FEAT.set({ [f.id]: next });
       paintFeatures();
-      if (f.id === 'customSkin') { renderThemes(); paintTheme(theme); }
       status('Saved', statusId);
     });
     row.append(chip, note);

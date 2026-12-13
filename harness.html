@@ -600,7 +600,7 @@
   });
 
   const sw = document.getElementById('switcher');
-  ['default', 'xmas', 'halloween', 'sakura', 'matsuri', 'momiji', 'hatsumode', 'cyberpunk', 'manga', 'ghibli', 'custom'].forEach((id) => {
+  ['default', 'xmas', 'halloween', 'sakura', 'matsuri', 'momiji', 'hatsumode', 'cyberpunk', 'manga', 'ghibli'].forEach((id) => {
     const a = document.createElement('a');
     a.href = '?theme=' + id + (window.__harnessAnim === 'off' ? '&anim=off' : '');
     a.textContent = id;
@@ -613,7 +613,7 @@
   const featureBar = document.createElement('div');
   featureBar.className = 'switcher extras';
   featureBar.style.cssText = 'left:auto; right:12px; bottom:12px; max-width:520px;';
-  const featDefaults = { genreRoll: true, airingOnly: true, hiddenGems: true, runtimeBudget: true, preferDub: true, banKeep: true, deepCut: 0, sharePick: true, autoTheme: false, dim: 0, blurAdult: false, compactGrid: false, customSkin: true, customAccent: '#8dff2e', customBg: '#0b0d0b' };
+  const featDefaults = { genreRoll: true, airingOnly: true, hiddenGems: true, runtimeBudget: true, preferDub: true, banKeep: true, deepCut: 0, sharePick: true, autoTheme: false, dim: 0, blurAdult: false };
   const featState = { ...featDefaults };
   const pushFeatures = () => {
     store.set('ra_features_v1', { ...featState });
@@ -631,12 +631,10 @@
     return b;
   };
   featBtn('dim 0', () => { featState.dim = featState.dim ? 0 : 40; pushFeatures(); });
-  featBtn('compact', () => { featState.compactGrid = !featState.compactGrid; pushFeatures(); });
   featBtn('blur 18+', () => { featState.blurAdult = !featState.blurAdult; pushFeatures(); });
   featBtn('auto theme', () => { featState.autoTheme = !featState.autoTheme; pushFeatures(); });
   featBtn('queue', () => window.__raQueue && window.__raQueue.open());
   featBtn('settings', () => window.__raSettings && window.__raSettings.open());
-  featBtn('palette reset', () => { featState.customAccent = '#8dff2e'; featState.customBg = '#0b0d0b'; pushFeatures(); });
   document.body.appendChild(featureBar);
 </script>
 <link rel="stylesheet" href="random.css">
